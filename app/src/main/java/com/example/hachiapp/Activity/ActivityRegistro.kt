@@ -1,3 +1,4 @@
+
 package com.example.hachiapp.Activity
 
 import android.content.Intent
@@ -12,8 +13,10 @@ import com.cloudinary.android.callback.UploadCallback
 import com.example.hachiapp.BD.CloudinaryManager
 import com.example.hachiapp.BD.UsuarioRepository
 import com.example.hachiapp.R
+import com.example.hachiapp.Validacion.ValidadorFormulario
 import com.example.hachiapp.models.Usuario
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthUserCollisionException
 
 class ActivityRegistro : AppCompatActivity() {
 
@@ -58,20 +61,26 @@ class ActivityRegistro : AppCompatActivity() {
             val nombre = textNombre.text.toString().trim()
             val apellido = textApellido.text.toString().trim()
             val correo = textCorreo.text.toString().trim()
-            val contrasena = textContrasena.text.toString().trim()
+            val contrasena = textContrasena.text.toString()
             val telefono = textTelefono.text.toString().trim()
 
-            if (nombre.isEmpty() || apellido.isEmpty() || correo.isEmpty()
-                || contrasena.isEmpty() || telefono.isEmpty()
-            ) {
-                Toast.makeText(this, "Completa todos los campos", Toast.LENGTH_SHORT).show()
+            // VALIDACIONES DEL FORMULARIO
+            val validador = ValidadorFormulario(this)
+
+            validador.obligatorio(textNombre, "Nombre(s)")
+            validador.obligatorio(textApellido, "Apellidos")
+            validador.correo(textCorreo)
+            validador.contrasenaRegistro(textContrasena)
+            validador.telefono(textTelefono)
+
+            // Si existen errores, detener el registro
+            if (!validador.esValido()) {
                 return@setOnClickListener
             }
 
-            if (contrasena.length < 6) {
-                Toast.makeText(this, "Mínimo 6 caracteres", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
+            // Evitar múltiples pulsaciones
+            btnGuardar.isEnabled = false
+
 
             auth.createUserWithEmailAndPassword(correo, contrasena)
                 .addOnCompleteListener { task ->
@@ -80,7 +89,6 @@ class ActivityRegistro : AppCompatActivity() {
 
                         val uid = FirebaseAuth.getInstance().currentUser?.uid ?: ""
 
-                        // SI HAY IMAGEN → subir a Cloudinary
                         if (imageUri != null) {
                             subirImagenYGuardar(uid, nombre, apellido, correo, telefono)
                         } else {
@@ -88,14 +96,35 @@ class ActivityRegistro : AppCompatActivity() {
                         }
 
                     } else {
-                        Toast.makeText(
-                            this,
-                            "Error: ${task.exception?.message}",
-                            Toast.LENGTH_LONG
-                        ).show()
+
+                        btnGuardar.isEnabled = true
+
+                        if (task.exception is FirebaseAuthUserCollisionException) {
+
+                            textCorreo.error = "Este correo electrónico ya está registrado"
+                            textCorreo.requestFocus()
+
+                            androidx.appcompat.app.AlertDialog.Builder(this)
+                                .setTitle("Correo registrado")
+                                .setMessage(
+                                    "El correo electrónico que ingresaste ya está registrado. " +
+                                            "Utiliza otro correo o inicia sesión con tu cuenta."
+                                )
+                                .setPositiveButton("Aceptar", null)
+                                .show()
+
+                        } else {
+
+                            Toast.makeText(
+                                this,
+                                "Error: ${task.exception?.message}",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
                     }
                 }
         }
+
     }
 
     // =========================
@@ -119,9 +148,16 @@ class ActivityRegistro : AppCompatActivity() {
 
                 override fun onStart(requestId: String) {}
 
-                override fun onProgress(requestId: String, bytes: Long, totalBytes: Long) {}
+                override fun onProgress(
+                    requestId: String,
+                    bytes: Long,
+                    totalBytes: Long
+                ) {}
 
-                override fun onReschedule(requestId: String, error: ErrorInfo) {}
+                override fun onReschedule(
+                    requestId: String,
+                    error: ErrorInfo
+                ) {}
 
                 override fun onSuccess(
                     requestId: String,
@@ -130,11 +166,18 @@ class ActivityRegistro : AppCompatActivity() {
                     val url = resultData["secure_url"]?.toString() ?: ""
                     urlImagenCloudinary = url
 
-                    guardarEnFirestore(nombre, apellido, correo, telefono, url)
+                    guardarEnFirestore(
+                        nombre, apellido, correo, telefono, url
+                    )
                 }
 
-                override fun onError(requestId: String, error: ErrorInfo) {
+                override fun onError(
+                    requestId: String,
+                    error: ErrorInfo
+                ) {
                     runOnUiThread {
+                        findViewById<Button>(R.id.btnGuardar).isEnabled = true
+
                         Toast.makeText(
                             this@ActivityRegistro,
                             "Error al subir imagen: ${error.description}",
@@ -168,13 +211,25 @@ class ActivityRegistro : AppCompatActivity() {
         repository.guardarPerfil(
             usuario = usuario,
             onSuccess = {
-                Toast.makeText(this, "Usuario registrado ✓", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    this,
+                    "Usuario registrado ✓",
+                    Toast.LENGTH_SHORT
+                ).show()
 
-                startActivity(Intent(this, ActivityInicio::class.java))
+                startActivity(
+                    Intent(this, ActivityInicio::class.java)
+                )
                 finish()
             },
             onError = {
-                Toast.makeText(this, "Error: ${it.message}", Toast.LENGTH_LONG).show()
+                findViewById<Button>(R.id.btnGuardar).isEnabled = true
+
+                Toast.makeText(
+                    this,
+                    "Error: ${it.message}",
+                    Toast.LENGTH_LONG
+                ).show()
             }
         )
     }
@@ -191,6 +246,11 @@ class ActivityRegistro : AppCompatActivity() {
 
         if (requestCode == 100 && resultCode == RESULT_OK && data != null) {
             imageUri = data.data
+
+            findViewById<EditText>(R.id.textNombreImagen)
+                .setText(
+                    if (imageUri != null) "Imagen seleccionada" else ""
+                )
 
             findViewById<ImageView>(R.id.imgPreview)
                 .setImageURI(imageUri)

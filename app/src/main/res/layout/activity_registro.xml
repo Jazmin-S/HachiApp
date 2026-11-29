@@ -47,6 +47,7 @@
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toEndOf="@id/imageView7"
                 app:layout_constraintTop_toTopOf="parent" />
+
         </androidx.constraintlayout.widget.ConstraintLayout>
 
     </androidx.cardview.widget.CardView>
@@ -68,11 +69,21 @@
             android:orientation="vertical"
             android:padding="16dp">
 
+            <!-- AVISO DE CAMPOS OBLIGATORIOS -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:text="* Campos obligatorios"
+                android:textColor="#B00020"
+                android:textSize="14sp" />
+
             <!-- NOMBRE -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Nombre(s)"
+                android:labelFor="@id/textNombre"
+                android:text="Nombre(s) *"
                 android:textColor="#000000"
                 android:textSize="18sp" />
 
@@ -81,6 +92,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="50dp"
                 android:background="@drawable/bg_campo"
+                android:inputType="textPersonName|textCapWords"
                 android:padding="12dp"
                 android:textColor="#000000"
                 android:textSize="18sp" />
@@ -89,7 +101,8 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Apellidos"
+                android:labelFor="@id/textApellido"
+                android:text="Apellidos *"
                 android:textColor="#000000"
                 android:textSize="18sp" />
 
@@ -98,6 +111,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="50dp"
                 android:background="@drawable/bg_campo"
+                android:inputType="textPersonName|textCapWords"
                 android:padding="12dp"
                 android:textColor="#000000"
                 android:textSize="18sp" />
@@ -106,7 +120,8 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Correo electrónico"
+                android:labelFor="@id/textCorreo"
+                android:text="Correo electrónico *"
                 android:textColor="#000000"
                 android:textSize="18sp" />
 
@@ -124,7 +139,8 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Contraseña"
+                android:labelFor="@id/textContrasena"
+                android:text="Contraseña *"
                 android:textColor="#000000"
                 android:textSize="18sp" />
 
@@ -138,11 +154,21 @@
                 android:textColor="#000000"
                 android:textSize="18sp" />
 
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="8dp"
+                android:text="Mínimo 6 caracteres, una mayúscula, una minúscula, un número y un carácter especial (*, ?, ., -, !). Sin espacios."
+                android:textColor="#666666"
+                android:textSize="12sp" />
+
             <!-- TELEFONO -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Teléfono"
+                android:labelFor="@id/textTelefono"
+                android:text="Teléfono *"
                 android:textColor="#000000"
                 android:textSize="18sp" />
 
@@ -156,11 +182,20 @@
                 android:textColor="#000000"
                 android:textSize="18sp" />
 
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="8dp"
+                android:text="Ingresa de 10 dígitos"
+                android:textColor="#666666"
+                android:textSize="12sp" />
+
             <!-- IMAGEN -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Imagen de perfil"
+                android:text="Imagen de perfil (opcional)"
                 android:textColor="#000000"
                 android:textSize="18sp" />
 
@@ -188,7 +223,9 @@
                     android:layout_height="48dp"
                     android:layout_marginStart="8dp"
                     android:background="#E0E0E0"
+                    android:contentDescription="Seleccionar imagen de perfil"
                     android:src="@android:drawable/ic_menu_gallery" />
+
             </LinearLayout>
 
             <!-- PREVIEW -->
