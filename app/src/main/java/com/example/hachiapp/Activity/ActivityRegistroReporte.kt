@@ -14,6 +14,15 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Spinner
+import android.widget.SeekBar
+import android.widget.ArrayAdapter
+import android.view.ViewGroup
+import com.google.android.gms.maps.GoogleMap
+import com.google.android.gms.maps.GoogleMapOptions
+import com.google.android.gms.maps.SupportMapFragment
+import com.google.android.gms.maps.CameraUpdateFactory
+import com.google.android.gms.maps.model.LatLng
+import com.google.android.gms.maps.model.MarkerOptions
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
@@ -46,6 +55,7 @@ class ActivityRegistroReporte : AppCompatActivity() {
     private val REQUEST_SELECCIONAR_UBICACION = 500
 
     // Modo de edición del reporte
+    private var mapaPreview: GoogleMap? = null
     private var modoEdicion = false
     private var reporteId = ""
     private var reporteCargado = false
@@ -57,6 +67,9 @@ class ActivityRegistroReporte : AppCompatActivity() {
 
     // ── Imágenes ──────────────────────────────────────────────────────────────
     private val imagenesSeleccionadas = mutableListOf<Uri>()
+    private val fotosExistentes = mutableListOf<String>()
+    private var guardando = false
+    private var fotosRestauradas = false
     private val MAX_IMAGENES = 5
 
     // ── Scroll (fix mapa) ─────────────────────────────────────────────────────
@@ -70,7 +83,9 @@ class ActivityRegistroReporte : AppCompatActivity() {
         registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri == null) return@registerForActivityResult //Detiene el codigo inmediatamente
 
-            if (imagenesSeleccionadas.size >= MAX_IMAGENES) {
+            if (guardando || (modoEdicion && !reporteCargado)) return@registerForActivityResult
+
+            if (fotosExistentes.size + imagenesSeleccionadas.size >= MAX_IMAGENES) {
                 Toast.makeText(this, "Máximo $MAX_IMAGENES fotos permitidas", Toast.LENGTH_SHORT).show()
                 return@registerForActivityResult
             }
@@ -111,6 +126,11 @@ class ActivityRegistroReporte : AppCompatActivity() {
         reporteId = intent.getStringExtra("reporteId") ?: ""
 
         CloudinaryManager.init(this)
+        if (savedInstanceState != null) {
+            latitudSeleccionada = savedInstanceState.getDouble("latitudReporte")
+            longitudSeleccionada = savedInstanceState.getDouble("longitudReporte")
+            direccionSeleccionada = savedInstanceState.getString("direccionReporte").orEmpty()
+        }
 
         // ── ScrollView ────────────────────────────────────────────────────────
         scrollViewPrincipal = findViewById(R.id.scrollViewPrincipal)
@@ -118,6 +138,7 @@ class ActivityRegistroReporte : AppCompatActivity() {
         // ── Configurar el card del mapa para abrir la actividad de selección ───
         val cardMapa = findViewById<View>(R.id.cardMapa)
         cardMapa.setOnClickListener {
+            if (guardando || (modoEdicion && !reporteCargado)) return@setOnClickListener
             val intent = Intent(this, SeleccionarUbicacionActivity::class.java)
             // Enviar ubicación actual si existe (para mostrar el marcador existente)
             intent.putExtra("latitud", latitudSeleccionada)
@@ -126,6 +147,8 @@ class ActivityRegistroReporte : AppCompatActivity() {
         }
 
         // Configurar el TouchListener para el scroll (evita conflictos)
+        findViewById<View>(R.id.btnCambiarUbicacion).setOnClickListener { cardMapa.performClick() }
+        configurarMapaPreview()
         val mapTouchContainer = findViewById<View>(R.id.mapTouchContainer)
         mapTouchContainer.setOnTouchListener { _, event ->
             when (event.action) {
@@ -171,6 +194,9 @@ class ActivityRegistroReporte : AppCompatActivity() {
         val viewColorPreview = findViewById<View>(R.id.viewColorPreview)
         btnGuardar = findViewById(R.id.btnRealizarReporte)
 
+        configurarMenu(spinnerTipoMascota, R.array.tipos_mascota, "Selecciona el tipo")
+        configurarMenu(spinnerEstado, R.array.estados_mascota, "Selecciona el estado")
+        configurarBarras()
         spinnerTipoMascota.setOnItemSelectedListener(spinnerItemSelectedListener)
         spinnerEdad.setOnItemSelectedListener(spinnerItemSelectedListener)
         spinnerEstado.setOnItemSelectedListener(spinnerItemSelectedListener)
@@ -204,10 +230,20 @@ class ActivityRegistroReporte : AppCompatActivity() {
                 val (hex, nombre) = data
                 // Coloca el nombre del color seleccionado en el EditText etColorMascota.
                 etColorMascota.setText(nombre)
+                actualizarPaleta(colorMap, viewColorPreview, nombre)
                 viewColorPreview.backgroundTintList =
                     ColorStateList.valueOf(Color.parseColor(hex))
             }
         }
+
+        actualizarPaleta(colorMap, viewColorPreview, etColorMascota.text.toString())
+        etColorMascota.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                actualizarPaleta(colorMap, viewColorPreview, s.toString())
+            }
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
 
         // ── Fecha ─────────────────────────────────────────────────────────────
 
@@ -232,6 +268,11 @@ class ActivityRegistroReporte : AppCompatActivity() {
         val btnFoto = findViewById<View>(R.id.btnFoto)
         btnFoto.setOnClickListener {
             /// Abre el selector de archivos del dispositivo y permite elegir imágenes. y de tipo image
+            if (guardando || (modoEdicion && !reporteCargado)) return@setOnClickListener
+            if (fotosExistentes.size + imagenesSeleccionadas.size >= MAX_IMAGENES) {
+                Toast.makeText(this, "Máximo $MAX_IMAGENES fotos permitidas. Elimina una para agregar otra.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
             seleccionarImagenes.launch(arrayOf("image/*"))
         }
         // Comprueba si existe información guardada previamente en savedInstanceState.
@@ -241,23 +282,28 @@ class ActivityRegistroReporte : AppCompatActivity() {
             actualizarImagenPrincipal()
         }
 
+        savedInstanceState?.getStringArrayList("fotosExistentes")?.let {
+            fotosExistentes.addAll(it)
+            fotosRestauradas = true
+        }
+
         // CONFIGURAR MODO EDICIÓN
         if (modoEdicion) {
+            findViewById<TextView>(R.id.tvTituloReporte).text = "Editar reporte"
 
             btnGuardar.isEnabled = false
 
             findViewById<TextView>(R.id.GuardarReporte).text =
                 "Guardar cambios"
 
-            btnFoto.isClickable = false
-            btnFoto.isFocusable = false
+            btnFoto.isEnabled = false
 
             cargarReporteExistente(viewColorPreview, colorMap)
         }
 
         // ── Botón guardar ─────────────────────────────────────────────────────
         btnGuardar.setOnClickListener {
-            if (modoEdicion && !reporteCargado) return@setOnClickListener
+            if (guardando || (modoEdicion && !reporteCargado)) return@setOnClickListener
             val nombreMascota = etNombreMascota.text.toString().trim()
             val razaMascota = etRazaMascota.text.toString().trim()
             val colorMascota = etColorMascota.text.toString().trim()
@@ -300,7 +346,7 @@ class ActivityRegistroReporte : AppCompatActivity() {
                 return@setOnClickListener
             }
 
-            // En edición se actualiza el documento original, sin subir fotos ni crear alertas.
+            // En edición se actualiza el documento original, conservando las fotos elegidas.
             if (modoEdicion) {
                 btnGuardar.isEnabled = false
                 val datos = hashMapOf<String, Any>(
@@ -319,22 +365,67 @@ class ActivityRegistroReporte : AppCompatActivity() {
                     "latitud" to latitudSeleccionada,
                     "longitud" to longitudSeleccionada
                 )
-                repository.actualizarReporte(
-                    reporteId = reporteId,
-                    datos = datos,
-                    onSuccess = {
-                        Toast.makeText(this, "Reporte actualizado correctamente", Toast.LENGTH_SHORT).show()
-                        setResult(RESULT_OK)
-                        finish()
+                guardando = true
+                btnFoto.isEnabled = false
+                val urlsConservadas = fotosExistentes.toList()
+                val nuevasFotos = imagenesSeleccionadas.toList()
+
+                subirImagenes(
+                    uris = nuevasFotos,
+                    usuarioId = usuarioId,
+                    onComplete = { urlsNuevas ->
+                        runOnUiThread {
+                            datos["imagenesUrl"] = urlsConservadas + urlsNuevas
+                            repository.actualizarReporte(
+                                reporteId = reporteId,
+                                datos = datos,
+                                onSuccess = {
+                                    runOnUiThread {
+                                        if (!isFinishing && !isDestroyed) {
+                                            androidx.appcompat.app.AlertDialog.Builder(this)
+                                                .setTitle("Reporte actualizado")
+                                                .setMessage("Los cambios de tu reporte se guardaron correctamente.")
+                                                .setIcon(android.R.drawable.ic_dialog_info)
+                                                .setCancelable(false)
+                                                .setPositiveButton("Aceptar") { _, _ ->
+                                                    setResult(RESULT_OK)
+                                                    finish()
+                                                }
+                                                .show()
+                                        }
+                                    }
+                                },
+                                onError = { e ->
+                                    runOnUiThread {
+                                        // Las fotos ya subidas se conservan para reintentar sin duplicar la subida.
+                                        fotosExistentes.clear()
+                                        fotosExistentes.addAll(urlsConservadas + urlsNuevas)
+                                        imagenesSeleccionadas.clear()
+                                        guardando = false
+                                        btnGuardar.isEnabled = true
+                                        btnFoto.isEnabled = true
+                                        actualizarMiniaturas()
+                                        actualizarImagenPrincipal()
+                                        Toast.makeText(this, "Error al actualizar: ${e.message}", Toast.LENGTH_LONG).show()
+                                    }
+                                }
+                            )
+                        }
                     },
-                    onError = { e ->
-                        btnGuardar.isEnabled = true
-                        Toast.makeText(this, "Error al actualizar: ${e.message}", Toast.LENGTH_LONG).show()
+                    onFailure = { e ->
+                        runOnUiThread {
+                            guardando = false
+                            btnGuardar.isEnabled = true
+                            btnFoto.isEnabled = true
+                            Toast.makeText(this, "Error al subir imágenes: ${e.message}", Toast.LENGTH_LONG).show()
+                        }
                     }
                 )
                 return@setOnClickListener
             }
 
+            guardando = true
+            btnFoto.isEnabled = false
             btnGuardar.isEnabled = false
             Toast.makeText(this, "Subiendo imágenes…", Toast.LENGTH_SHORT).show()
 
@@ -376,6 +467,8 @@ class ActivityRegistroReporte : AppCompatActivity() {
                         onError = { e ->
                             runOnUiThread {
                                 Toast.makeText(this, "Error al guardar: ${e.message}", Toast.LENGTH_SHORT).show()
+                                guardando = false
+                                btnFoto.isEnabled = true
                                 btnGuardar.isEnabled = true
                             }
                         }
@@ -384,6 +477,8 @@ class ActivityRegistroReporte : AppCompatActivity() {
                 onFailure = { e ->
                     runOnUiThread {
                         Toast.makeText(this, "Error al subir imágenes: ${e.message}", Toast.LENGTH_SHORT).show()
+                        guardando = false
+                        btnFoto.isEnabled = true
                         btnGuardar.isEnabled = true
                     }
                 }
@@ -455,10 +550,11 @@ class ActivityRegistroReporte : AppCompatActivity() {
                 etTamanoMascota.setText(reporte.tamano)
                 etDescripcion.setText(reporte.descripcion)
                 etNotaAdicional.setText(reporte.notaAdicional)
-                etRecompensa.setText(reporte.recompensa)
+                etRecompensa.setText(reporte.recompensa.trim().removePrefix("$").trim())
 
                 seleccionarOpcion(spinnerTipoMascota, reporte.tipoMascota)
                 seleccionarOpcion(spinnerEdad, reporte.edadMascota)
+                restaurarBarras(reporte.tamano, reporte.edadMascota)
                 seleccionarOpcion(spinnerEstado, reporte.estadoMascota)
 
                 colorMap.values.firstOrNull {
@@ -482,8 +578,15 @@ class ActivityRegistroReporte : AppCompatActivity() {
                 }
                 tvDireccionSeleccionada.setTextColor(Color.BLACK)
 
-                mostrarFotosExistentes(reporte.imagenesUrl)
+                if (!fotosRestauradas) {
+                    fotosExistentes.clear()
+                    fotosExistentes.addAll(reporte.imagenesUrl)
+                }
                 reporteCargado = true
+                actualizarMapaPreview()
+                actualizarMiniaturas()
+                actualizarImagenPrincipal()
+                findViewById<View>(R.id.btnFoto).isEnabled = true
                 btnGuardar.isEnabled = true
             }
             .addOnFailureListener { e ->
@@ -492,33 +595,110 @@ class ActivityRegistroReporte : AppCompatActivity() {
             }
     }
 
+    // Menús: la primera fila es solo una indicación, no una opción del desplegable.
+    private fun configurarMenu(spinner: Spinner, recurso: Int, indicacion: String) {
+        val opciones = listOf(indicacion) + resources.getStringArray(recurso).drop(1)
+        val adaptador = object : ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, opciones) {
+            override fun areAllItemsEnabled(): Boolean = false
+            override fun isEnabled(position: Int): Boolean = position != 0
+            override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View {
+                if (position == 0) return View(context).apply {
+                    layoutParams = android.widget.AbsListView.LayoutParams(1, 1)
+                    visibility = View.GONE
+                }
+                return super.getDropDownView(position, null, parent)
+            }
+        }
+        adaptador.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        spinner.adapter = adaptador
+    }
+
+    private val tamanos = listOf("Pequeño", "Mediano", "Grande", "Muy grande")
+
+    private fun configurarBarras() {
+        val edades = resources.getStringArray(R.array.edades_mascota).drop(1)
+        val edad = findViewById<SeekBar>(R.id.seekEdad)
+        val tamano = findViewById<SeekBar>(R.id.seekTamano)
+        edad.max = edades.lastIndex
+        tamano.max = tamanos.lastIndex
+        fun conectar(barra: SeekBar, elegir: (Int) -> Unit) {
+            barra.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(b: SeekBar, progress: Int, fromUser: Boolean) {
+                    if (fromUser) elegir(progress)
+                }
+                override fun onStartTrackingTouch(b: SeekBar) {}
+                override fun onStopTrackingTouch(b: SeekBar) { elegir(b.progress) }
+            })
+        }
+        conectar(edad) { i ->
+            spinnerEdad.setSelection(i + 1)
+            findViewById<TextView>(R.id.tvEdadElegida).text = if (i == edades.lastIndex) "Senior (8+ años)" else edades[i]
+        }
+        conectar(tamano) { i ->
+            etTamanoMascota.setText(tamanos[i])
+            findViewById<TextView>(R.id.tvTamanoElegido).text = tamanos[i]
+        }
+    }
+
+    private fun restaurarBarras(tamano: String, edad: String) {
+        val i = tamanos.indexOfFirst { it.equals(tamano, true) }
+        if (i >= 0) findViewById<SeekBar>(R.id.seekTamano).progress = i
+        findViewById<TextView>(R.id.tvTamanoElegido).text = tamano.ifBlank { "Selecciona una opción" }
+        val e = resources.getStringArray(R.array.edades_mascota).drop(1).indexOfFirst { it.equals(edad, true) }
+        if (e >= 0) findViewById<SeekBar>(R.id.seekEdad).progress = e
+        findViewById<TextView>(R.id.tvEdadElegida).text = if (e >= 0 && e == resources.getStringArray(R.array.edades_mascota).size - 2) "Senior (8+ años)" else edad.ifBlank { "Selecciona una opción" }
+    }
+
+    private fun actualizarPaleta(colores: Map<Int, Pair<String, String>>, preview: View, nombre: String) {
+        colores.forEach { (id, dato) ->
+            val muestra = findViewById<View>(id)
+            val elegido = dato.second.equals(nombre.trim(), true)
+            muestra.backgroundTintList = null
+            muestra.background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(Color.parseColor(dato.first))
+                setStroke(dpToPx(if (elegido) 4 else 1), Color.parseColor(if (elegido) "#D79149" else "#B9A99B"))
+            }
+            muestra.isSelected = elegido
+        }
+        val hex = colores.values.firstOrNull { it.second.equals(nombre.trim(), true) }?.first ?: "#E8E0D8"
+        preview.backgroundTintList = ColorStateList.valueOf(Color.parseColor(hex))
+    }
+
+    private fun configurarMapaPreview() {
+        val existente = supportFragmentManager.findFragmentById(R.id.mapaVistaPrevia) as? SupportMapFragment
+        val fragmento = existente ?: SupportMapFragment.newInstance(GoogleMapOptions().liteMode(true).mapToolbarEnabled(false)).also {
+            supportFragmentManager.beginTransaction().replace(R.id.mapaVistaPrevia, it).commitNow()
+        }
+        fragmento.getMapAsync { mapa ->
+            mapaPreview = mapa
+            mapa.uiSettings.isMapToolbarEnabled = false
+            mapa.setOnMapClickListener { findViewById<View>(R.id.cardMapa).performClick() }
+            mapa.setOnMarkerClickListener { findViewById<View>(R.id.cardMapa).performClick(); true }
+            actualizarMapaPreview()
+        }
+    }
+
+    private fun actualizarMapaPreview() {
+        val seleccionada = latitudSeleccionada != 0.0 || longitudSeleccionada != 0.0
+        findViewById<View>(R.id.mapaVistaPrevia).visibility = if (seleccionada) View.VISIBLE else View.INVISIBLE
+        findViewById<View>(R.id.mapTouchContainer).visibility = if (seleccionada) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.btnCambiarUbicacion).visibility = if (seleccionada) View.VISIBLE else View.GONE
+        if (!seleccionada) return
+        val punto = LatLng(latitudSeleccionada, longitudSeleccionada)
+        mapaPreview?.apply {
+            clear()
+            addMarker(MarkerOptions().position(punto).title("Última ubicación"))
+            moveCamera(CameraUpdateFactory.newLatLngZoom(punto, 16f))
+        }
+    }
+
     private fun seleccionarOpcion(spinner: Spinner, valor: String) {
         for (i in 0 until spinner.count) {
             if (spinner.getItemAtPosition(i).toString().equals(valor, ignoreCase = true)) {
                 spinner.setSelection(i)
                 return
             }
-        }
-    }
-
-    private fun mostrarFotosExistentes(urls: List<String>) {
-        val layout = findViewById<LinearLayout>(R.id.layoutMiniaturas)
-        layout.removeAllViews()
-        if (urls.isNotEmpty()) {
-            Glide.with(this).load(urls.first()).centerCrop().into(imgPrincipal)
-        }
-        for (url in urls) {
-            val miniatura = ImageView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(dpToPx(44), dpToPx(44)).apply {
-                    marginEnd = dpToPx(4)
-                }
-                scaleType = ImageView.ScaleType.CENTER_CROP
-            }
-            Glide.with(this).load(url).centerCrop().into(miniatura)
-            miniatura.setOnClickListener {
-                Glide.with(this).load(url).centerCrop().into(imgPrincipal)
-            }
-            layout.addView(miniatura)
         }
     }
 
@@ -532,6 +712,7 @@ class ActivityRegistroReporte : AppCompatActivity() {
             latitudSeleccionada = data.getDoubleExtra("latitud", 0.0)
             longitudSeleccionada = data.getDoubleExtra("longitud", 0.0)
             direccionSeleccionada = data.getStringExtra("direccion") ?: ""
+            actualizarMapaPreview()
 
             // Comprueba si la dirección obtenida no está vacía.
             if (direccionSeleccionada.isNotEmpty()) {
@@ -544,9 +725,24 @@ class ActivityRegistroReporte : AppCompatActivity() {
         }
     }
 
+    override fun onRestoreInstanceState(savedInstanceState: Bundle) {
+        super.onRestoreInstanceState(savedInstanceState)
+        if (!modoEdicion) {
+            val edad = if (spinnerEdad.selectedItemPosition > 0) spinnerEdad.selectedItem.toString() else ""
+            restaurarBarras(etTamanoMascota.text.toString(), edad)
+            actualizarMapaPreview()
+        }
+    }
+
     // Guardar lista de imágenes antes de destruir la Activity
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        outState.putDouble("latitudReporte", latitudSeleccionada)
+        outState.putDouble("longitudReporte", longitudSeleccionada)
+        outState.putString("direccionReporte", direccionSeleccionada)
+        if (modoEdicion && (reporteCargado || fotosRestauradas)) {
+            outState.putStringArrayList("fotosExistentes", ArrayList(fotosExistentes))
+        }
         // Guarda dentro del Bundle una copia de la lista de imágenes seleccionadas.
         outState.putParcelableArrayList(
             "imagenesSeleccionadas",
@@ -574,10 +770,11 @@ class ActivityRegistroReporte : AppCompatActivity() {
 
     // ── Imagen principal ──────────────────────────────────────────────────────
     private fun actualizarImagenPrincipal() {
-        if (imagenesSeleccionadas.isNotEmpty()) {
-            imgPrincipal.setImageURI(imagenesSeleccionadas.first())
-            // Ajusta la imagen para que llene el ImageView recortando las partes sobrantes si es necesario.
+        val primeraFoto: Any? = fotosExistentes.firstOrNull() ?: imagenesSeleccionadas.firstOrNull()
+        Glide.with(this).clear(imgPrincipal)
+        if (primeraFoto != null) {
             imgPrincipal.scaleType = ImageView.ScaleType.CENTER_CROP
+            Glide.with(this).load(primeraFoto).centerCrop().into(imgPrincipal)
         } else {
             imgPrincipal.setImageResource(R.drawable.ic_camera_alt_24)
             imgPrincipal.scaleType = ImageView.ScaleType.CENTER_INSIDE
@@ -600,13 +797,13 @@ class ActivityRegistroReporte : AppCompatActivity() {
         }
 
         // Lista donde se almacenarán las URLs devueltas por Cloudinary.
-        val urlsSubidas = mutableListOf<String>()
+        val urlsSubidas = MutableList(uris.size) { "" }
         // Contador de imágenes subidas correctamente.
         val contador = java.util.concurrent.atomic.AtomicInteger(0)
         val huboError = java.util.concurrent.atomic.AtomicBoolean(false)
 
         //Recorre todas las imágenes seleccionadas.
-        for (uri in uris) {
+        for ((indice, uri) in uris.withIndex()) {
             MediaManager.get()
                 .upload(uri)
                 .unsigned("hachiapp")
@@ -620,8 +817,14 @@ class ActivityRegistroReporte : AppCompatActivity() {
                         if (huboError.get()) return
                         //Se devuele la URL generada
                         val url = resultData["secure_url"]?.toString() ?: ""
+                        if (url.isBlank()) {
+                            if (huboError.compareAndSet(false, true)) {
+                                onFailure(Exception("Cloudinary no devolvió la URL de la imagen"))
+                            }
+                            return
+                        }
                         synchronized(urlsSubidas) {
-                            urlsSubidas.add(url)
+                            urlsSubidas[indice] = url
                             //Incrementar el contador de imágenes subidas correctamente.
                             if (contador.incrementAndGet() == uris.size) {
                                 onComplete(urlsSubidas.toList())
@@ -648,7 +851,12 @@ class ActivityRegistroReporte : AppCompatActivity() {
         layout.removeAllViews()
 
         //Recorre la lista opteniendo posicion y direccion de imagen
-        for ((index, uri) in imagenesSeleccionadas.withIndex()) {
+        val fotos = mutableListOf<Any>().apply {
+            addAll(fotosExistentes)
+            addAll(imagenesSeleccionadas)
+        }
+        val cantidadExistentes = fotosExistentes.size
+        for ((index, foto) in fotos.withIndex()) {
             // Contenedor relativo para imagen + botón X encima
             val contenedor = android.widget.RelativeLayout(this).apply {
                 layoutParams = LinearLayout.LayoutParams(
@@ -667,12 +875,14 @@ class ActivityRegistroReporte : AppCompatActivity() {
                 }
                 scaleType = ImageView.ScaleType.CENTER_CROP
                 // Carga la imagen correspondiente.
-                setImageURI(uri)
+
             }
+
+            Glide.with(this).load(foto).centerCrop().into(imageView)
 
             // Tap en miniatura → mostrar en imagen principal
             imageView.setOnClickListener {
-                imgPrincipal.setImageURI(uri)
+                Glide.with(this).load(foto).centerCrop().into(imgPrincipal)
                 imgPrincipal.scaleType = ImageView.ScaleType.CENTER_CROP
             }
 
@@ -697,7 +907,12 @@ class ActivityRegistroReporte : AppCompatActivity() {
 
             btnEliminar.setOnClickListener {
                 // Elimina la imagen correspondiente de la lista.
-                imagenesSeleccionadas.removeAt(index)
+                if (guardando || (modoEdicion && !reporteCargado)) return@setOnClickListener
+                if (index < cantidadExistentes) {
+                    fotosExistentes.removeAt(index)
+                } else {
+                    imagenesSeleccionadas.removeAt(index - cantidadExistentes)
+                }
                 actualizarMiniaturas()
                 actualizarImagenPrincipal()
             }
