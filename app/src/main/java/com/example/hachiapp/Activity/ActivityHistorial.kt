@@ -1,3 +1,4 @@
+
 package com.example.hachiapp.Activity
 
 import android.content.Intent
@@ -13,7 +14,6 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.resource.bitmap.CircleCrop
-import com.example.hachiapp.Activity.ActivityRegistroReporte
 import com.example.hachiapp.BD.ReporteRepository
 import com.example.hachiapp.R
 import com.example.hachiapp.adapters.HistorialReportesAdapter
@@ -25,7 +25,7 @@ class ActivityHistorial : AppCompatActivity() {
     // Repositorio encargado de traer los reportes desde Firestore
     private val reporteRepository = ReporteRepository()
 
-    // Adaptador del RecyclerView (historial de reportes del usuario)
+    // Adaptador del RecyclerView
     private lateinit var historialAdapter: HistorialReportesAdapter
 
     private lateinit var recyclerView: RecyclerView
@@ -39,10 +39,22 @@ class ActivityHistorial : AppCompatActivity() {
         // Marca visualmente el botón activo del menú inferior
         marcarMenuActivo("historial")
 
-        // Ajuste de padding para evitar superposición con system bars
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+        // Ajuste de padding
+        ViewCompat.setOnApplyWindowInsetsListener(
+            findViewById(R.id.main)
+        ) { v, insets ->
+
+            val systemBars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars()
+            )
+
+            v.setPadding(
+                systemBars.left,
+                systemBars.top,
+                systemBars.right,
+                systemBars.bottom
+            )
+
             insets
         }
 
@@ -50,31 +62,35 @@ class ActivityHistorial : AppCompatActivity() {
 
         recyclerView = findViewById(R.id.recyclerViewHistorial)
 
-        // Lista vertical de reportes
         recyclerView.layoutManager = LinearLayoutManager(this)
 
         historialAdapter = HistorialReportesAdapter()
         recyclerView.adapter = historialAdapter
 
-        // Carga inicial de datos desde Firebase
-        cargarHistorial()
-
         // ================= NAVBAR =================
-        // Navegación entre pantallas principales
 
         findViewById<LinearLayout>(R.id.BtnMapa).setOnClickListener {
             startActivity(Intent(this, ActivityMapa::class.java))
-            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+            overridePendingTransition(
+                android.R.anim.fade_in,
+                android.R.anim.fade_out
+            )
         }
 
         findViewById<LinearLayout>(R.id.BtnAlertas).setOnClickListener {
             startActivity(Intent(this, ActivityAlertas::class.java))
-            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+            overridePendingTransition(
+                android.R.anim.fade_in,
+                android.R.anim.fade_out
+            )
         }
 
         findViewById<LinearLayout>(R.id.BtnInicio).setOnClickListener {
             startActivity(Intent(this, ActivityInicio::class.java))
-            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+            overridePendingTransition(
+                android.R.anim.fade_in,
+                android.R.anim.fade_out
+            )
         }
 
         findViewById<LinearLayout>(R.id.BtnReporte).setOnClickListener {
@@ -88,7 +104,6 @@ class ActivityHistorial : AppCompatActivity() {
 
         if (usuario != null) {
 
-            // Obtiene foto de perfil desde Firestore
             FirebaseFirestore.getInstance()
                 .collection("usuarios")
                 .document(usuario.uid)
@@ -97,10 +112,10 @@ class ActivityHistorial : AppCompatActivity() {
 
                     val fotoPerfil = doc.getString("fotoPerfil")
 
-                    // Validación para evitar URLs inválidas
-                    if (!fotoPerfil.isNullOrEmpty() && fotoPerfil.startsWith("http")) {
+                    if (!fotoPerfil.isNullOrEmpty() &&
+                        fotoPerfil.startsWith("http")
+                    ) {
 
-                        // Carga imagen circular con Glide
                         Glide.with(this)
                             .load(fotoPerfil)
                             .transform(CircleCrop())
@@ -114,28 +129,46 @@ class ActivityHistorial : AppCompatActivity() {
         // Acceso a perfil del usuario
         btnPerfil.setOnClickListener {
             startActivity(Intent(this, ActivityPerfil::class.java))
-            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+            overridePendingTransition(
+                android.R.anim.fade_in,
+                android.R.anim.fade_out
+            )
         }
     }
 
+    // ================= ACTUALIZAR HISTORIAL =================
+
+    override fun onResume() {
+        super.onResume()
+
+        // Carga los reportes cada vez que se abre
+        // o se regresa a la pantalla del historial.
+        cargarHistorial()
+    }
+
     // ================= CARGA DEL HISTORIAL =================
+
     private fun cargarHistorial() {
 
-        // Consulta al repositorio (encapsula lógica de Firestore)
         reporteRepository.obtenerReportesUsuario(
+
             onSuccess = { listaReportes ->
 
+                // Actualiza el RecyclerView con los datos de Firebase.
+                historialAdapter.actualizarLista(listaReportes)
+
                 if (listaReportes.isEmpty()) {
-                    Toast.makeText(this, "No tienes reportes realizados", Toast.LENGTH_SHORT).show()
-                } else {
-                    // Actualiza RecyclerView con datos reales del usuario
-                    historialAdapter.actualizarLista(listaReportes)
+
+                    Toast.makeText(
+                        this,
+                        "No tienes reportes realizados",
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
             },
 
             onError = { excepcion ->
 
-                // Manejo de error al consultar Firestore
                 Toast.makeText(
                     this,
                     "Error al cargar historial: ${excepcion.message}",
@@ -146,6 +179,7 @@ class ActivityHistorial : AppCompatActivity() {
     }
 
     // ================= MENÚ ACTIVO =================
+
     private fun marcarMenuActivo(seccion: String) {
 
         val inicio = findViewById<LinearLayout>(R.id.BtnInicio)
@@ -157,19 +191,22 @@ class ActivityHistorial : AppCompatActivity() {
         val normalColor = getColor(android.R.color.transparent)
         val activoColor = getColor(R.color.menu_activo)
 
-        // Reset de todos los estados del menú inferior
         inicio.setBackgroundColor(normalColor)
         mapa.setBackgroundColor(normalColor)
         alertas.setBackgroundColor(normalColor)
         historial.setBackgroundColor(normalColor)
         reporte.setBackgroundColor(normalColor)
 
-        // Activa solo la sección actual
         when (seccion) {
+
             "inicio" -> inicio.setBackgroundColor(activoColor)
+
             "mapa" -> mapa.setBackgroundColor(activoColor)
+
             "alertas" -> alertas.setBackgroundColor(activoColor)
+
             "historial" -> historial.setBackgroundColor(activoColor)
+
             "reporte" -> reporte.setBackgroundColor(activoColor)
         }
     }

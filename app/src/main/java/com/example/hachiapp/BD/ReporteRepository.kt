@@ -164,4 +164,49 @@ class ReporteRepository {
                 onError(it)
             }
     }
+
+
+    fun actualizarReporte(
+        reporteId: String,
+        datos: Map<String, Any>,
+        onSuccess: () -> Unit,
+        onError: (Exception) -> Unit
+    ) {
+
+        val uid = auntenticacion.currentUser?.uid
+
+        if (uid == null) {
+            onError(Exception("Usuario no autenticado"))
+            return
+        }
+
+        if (reporteId.isBlank()) {
+            onError(Exception("Reporte no válido"))
+            return
+        }
+
+        val referencia = db.collection("reportes")
+            .document(reporteId)
+
+        db.runTransaction { transaccion ->
+
+            val documento = transaccion.get(referencia)
+
+            if (!documento.exists()) {
+                throw Exception("El reporte no existe")
+            }
+
+            if (documento.getString("usuarioId") != uid) {
+                throw Exception("No tienes permiso para editar este reporte")
+            }
+
+            transaccion.update(referencia, datos)
+
+        }.addOnSuccessListener {
+            onSuccess()
+        }.addOnFailureListener {
+            onError(it)
+        }
+    }
+
 }

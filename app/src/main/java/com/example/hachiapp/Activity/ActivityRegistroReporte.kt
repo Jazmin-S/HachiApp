@@ -45,6 +45,11 @@ class ActivityRegistroReporte : AppCompatActivity() {
     // Constantes actividad de mapa
     private val REQUEST_SELECCIONAR_UBICACION = 500
 
+    // Modo de edición del reporte
+    private var modoEdicion = false
+    private var reporteId = ""
+    private var reporteCargado = false
+
     // ── Ubicación ─────────────────────────────────────────────────────────────
     private var direccionSeleccionada = ""
     private var latitudSeleccionada = 0.0
@@ -102,6 +107,9 @@ class ActivityRegistroReporte : AppCompatActivity() {
         enableEdgeToEdge()
         setContentView(R.layout.activity_registro_reporte)
 
+        modoEdicion = intent.getBooleanExtra("modoEdicion", false)
+        reporteId = intent.getStringExtra("reporteId") ?: ""
+
         CloudinaryManager.init(this)
 
         // ── ScrollView ────────────────────────────────────────────────────────
@@ -123,14 +131,14 @@ class ActivityRegistroReporte : AppCompatActivity() {
             when (event.action) {
                 //Ocurre cuando el usuario pone el dedo sobre la pantalla.
                 MotionEvent.ACTION_DOWN,
-                //Ocurre cuando mueve el dedo sin levantarlo.
+                    //Ocurre cuando mueve el dedo sin levantarlo.
                 MotionEvent.ACTION_MOVE ->
                     // De esta manera el usuario puede volver a desplazarse normalmente por la pantalla.
                     scrollViewPrincipal.requestDisallowInterceptTouchEvent(true)
 
                 //Ocurre cuando el usuario levanta el dedo
                 MotionEvent.ACTION_UP,
-                //Ocurre cuando Android cancela el evento actual.
+                    //Ocurre cuando Android cancela el evento actual.
                 MotionEvent.ACTION_CANCEL ->
                     scrollViewPrincipal.requestDisallowInterceptTouchEvent(false)
             }
@@ -233,8 +241,23 @@ class ActivityRegistroReporte : AppCompatActivity() {
             actualizarImagenPrincipal()
         }
 
+        // CONFIGURAR MODO EDICIÓN
+        if (modoEdicion) {
+
+            btnGuardar.isEnabled = false
+
+            findViewById<TextView>(R.id.GuardarReporte).text =
+                "Guardar cambios"
+
+            btnFoto.isClickable = false
+            btnFoto.isFocusable = false
+
+            cargarReporteExistente(viewColorPreview, colorMap)
+        }
+
         // ── Botón guardar ─────────────────────────────────────────────────────
         btnGuardar.setOnClickListener {
+            if (modoEdicion && !reporteCargado) return@setOnClickListener
             val nombreMascota = etNombreMascota.text.toString().trim()
             val razaMascota = etRazaMascota.text.toString().trim()
             val colorMascota = etColorMascota.text.toString().trim()
@@ -243,9 +266,9 @@ class ActivityRegistroReporte : AppCompatActivity() {
             val descripcion = etDescripcion.text.toString().trim()
             val notaAdicional = etNotaAdicional.text.toString().trim()
             val recompensa = etRecompensa.text.toString().trim()
-            val tipoMascota = spinnerTipoMascota.selectedItem.toString()
-            val edadMascota = spinnerEdad.selectedItem.toString()
-            val estadoMascota = spinnerEstado.selectedItem.toString()
+            val tipoMascota = spinnerTipoMascota.selectedItem?.toString().orEmpty()
+            val edadMascota = spinnerEdad.selectedItem?.toString().orEmpty()
+            val estadoMascota = spinnerEstado.selectedItem?.toString().orEmpty()
 
             if (nombreMascota.isEmpty() || razaMascota.isEmpty() ||
                 colorMascota.isEmpty() || tamano.isEmpty() ||
@@ -255,7 +278,13 @@ class ActivityRegistroReporte : AppCompatActivity() {
                 return@setOnClickListener
             }
 
-            if (fechaExtravio.isEmpty() || fechaExtravio == "Fecha") {
+            if (spinnerTipoMascota.selectedItemPosition <= 0 ||
+                spinnerEdad.selectedItemPosition <= 0 || spinnerEstado.selectedItemPosition <= 0) {
+                Toast.makeText(this, "Selecciona el tipo, la edad y el estado de la mascota", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
+            if (fechaExtravio.isEmpty() || fechaExtravio == "Fecha" || fechaExtravio == "Fecha *") {
                 Toast.makeText(this, "Seleccione la fecha de extravío", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
@@ -268,6 +297,41 @@ class ActivityRegistroReporte : AppCompatActivity() {
             //// Obtiene el identificador (uid) del usuario actualmente autenticado
             val usuarioId = FirebaseAuth.getInstance().currentUser?.uid ?: run {
                 Toast.makeText(this, "Debes iniciar sesión para reportar", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
+            // En edición se actualiza el documento original, sin subir fotos ni crear alertas.
+            if (modoEdicion) {
+                btnGuardar.isEnabled = false
+                val datos = hashMapOf<String, Any>(
+                    "nombreMascota" to nombreMascota,
+                    "tipoMascota" to tipoMascota,
+                    "razaMascota" to razaMascota,
+                    "colorMascota" to colorMascota,
+                    "tamano" to tamano,
+                    "edadMascota" to edadMascota,
+                    "estadoMascota" to estadoMascota,
+                    "descripcion" to descripcion,
+                    "notaAdicional" to notaAdicional,
+                    "recompensa" to recompensa,
+                    "fechaExtravio" to fechaExtravio,
+                    "direccion" to direccionSeleccionada,
+                    "latitud" to latitudSeleccionada,
+                    "longitud" to longitudSeleccionada
+                )
+                repository.actualizarReporte(
+                    reporteId = reporteId,
+                    datos = datos,
+                    onSuccess = {
+                        Toast.makeText(this, "Reporte actualizado correctamente", Toast.LENGTH_SHORT).show()
+                        setResult(RESULT_OK)
+                        finish()
+                    },
+                    onError = { e ->
+                        btnGuardar.isEnabled = true
+                        Toast.makeText(this, "Error al actualizar: ${e.message}", Toast.LENGTH_LONG).show()
+                    }
+                )
                 return@setOnClickListener
             }
 
@@ -360,6 +424,101 @@ class ActivityRegistroReporte : AppCompatActivity() {
                             .into(btnPerfil)
                     }
                 }
+        }
+    }
+
+    // Recuperar el documento original y rellenar los campos existentes.
+    private fun cargarReporteExistente(
+        viewColorPreview: View,
+        colorMap: Map<Int, Pair<String, String>>
+    ) {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid
+        if (reporteId.isBlank() || uid == null) {
+            Toast.makeText(this, "No se pudo identificar el reporte o el usuario", Toast.LENGTH_LONG).show()
+            finish()
+            return
+        }
+
+        FirebaseFirestore.getInstance().collection("reportes")
+            .document(reporteId).get()
+            .addOnSuccessListener { documento ->
+                val reporte = documento.toObject(Reporte::class.java)
+                if (reporte == null || reporte.usuarioId != uid) {
+                    Toast.makeText(this, "Reporte inexistente o sin permiso de edición", Toast.LENGTH_LONG).show()
+                    finish()
+                    return@addOnSuccessListener
+                }
+
+                etNombreMascota.setText(reporte.nombreMascota)
+                etRazaMascota.setText(reporte.razaMascota)
+                etColorMascota.setText(reporte.colorMascota)
+                etTamanoMascota.setText(reporte.tamano)
+                etDescripcion.setText(reporte.descripcion)
+                etNotaAdicional.setText(reporte.notaAdicional)
+                etRecompensa.setText(reporte.recompensa)
+
+                seleccionarOpcion(spinnerTipoMascota, reporte.tipoMascota)
+                seleccionarOpcion(spinnerEdad, reporte.edadMascota)
+                seleccionarOpcion(spinnerEstado, reporte.estadoMascota)
+
+                colorMap.values.firstOrNull {
+                    it.second.equals(reporte.colorMascota, ignoreCase = true)
+                }?.let {
+                    viewColorPreview.backgroundTintList =
+                        ColorStateList.valueOf(Color.parseColor(it.first))
+                }
+
+                tvFecha.text = reporte.fechaExtravio
+                tvFecha.setTextColor(Color.BLACK)
+                direccionSeleccionada = reporte.direccion
+                latitudSeleccionada = reporte.latitud
+                longitudSeleccionada = reporte.longitud
+                tvDireccionSeleccionada.text = if (direccionSeleccionada.isNotBlank()) {
+                    direccionSeleccionada
+                } else if (latitudSeleccionada != 0.0 || longitudSeleccionada != 0.0) {
+                    "Ubicación seleccionada (sin dirección)"
+                } else {
+                    "Selecciona una ubicación"
+                }
+                tvDireccionSeleccionada.setTextColor(Color.BLACK)
+
+                mostrarFotosExistentes(reporte.imagenesUrl)
+                reporteCargado = true
+                btnGuardar.isEnabled = true
+            }
+            .addOnFailureListener { e ->
+                Toast.makeText(this, "Error al cargar reporte: ${e.message}", Toast.LENGTH_LONG).show()
+                finish()
+            }
+    }
+
+    private fun seleccionarOpcion(spinner: Spinner, valor: String) {
+        for (i in 0 until spinner.count) {
+            if (spinner.getItemAtPosition(i).toString().equals(valor, ignoreCase = true)) {
+                spinner.setSelection(i)
+                return
+            }
+        }
+    }
+
+    private fun mostrarFotosExistentes(urls: List<String>) {
+        val layout = findViewById<LinearLayout>(R.id.layoutMiniaturas)
+        layout.removeAllViews()
+        if (urls.isNotEmpty()) {
+            Glide.with(this).load(urls.first()).centerCrop().into(imgPrincipal)
+        }
+        for (url in urls) {
+            val miniatura = ImageView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(dpToPx(44), dpToPx(44)).apply {
+                    marginEnd = dpToPx(4)
+                }
+                scaleType = ImageView.ScaleType.CENTER_CROP
+            }
+            Glide.with(this).load(url).centerCrop().into(miniatura)
+            miniatura.setOnClickListener {
+                Glide.with(this).load(url).centerCrop().into(imgPrincipal)
+            }
+            layout.addView(miniatura)
         }
     }
 
