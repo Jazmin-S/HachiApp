@@ -189,8 +189,8 @@ class HistorialReportesAdapter(
             Glide.with(holder.itemView.context)
                 .load(primeraImagenUrl)
                 .centerCrop()
-                .placeholder(R.drawable.images)
-                .error(R.drawable.images)
+                .placeholder(R.drawable.foto)
+                .error(R.drawable.foto)
                 .into(holder.imgMascota)
 
         } else {
@@ -198,7 +198,7 @@ class HistorialReportesAdapter(
             Glide.with(holder.itemView.context)
                 .clear(holder.imgMascota)
 
-            holder.imgMascota.setImageResource(R.drawable.images)
+            holder.imgMascota.setImageResource(R.drawable.foto)
         }
     }
 

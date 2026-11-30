@@ -1,6 +1,16 @@
 package com.example.hachiapp.Activity
 
+import android.Manifest
 import android.app.DatePickerDialog
+import android.content.pm.PackageManager
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
+import android.view.LayoutInflater
+import android.widget.Button
+import androidx.appcompat.app.AlertDialog
+import androidx.cardview.widget.CardView
+import androidx.core.content.FileProvider
+import java.io.File
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
@@ -71,6 +81,8 @@ class ActivityRegistroReporte : AppCompatActivity() {
     private var guardando = false
     private var fotosRestauradas = false
     private val MAX_IMAGENES = 5
+    private var fotoPendiente: Uri? = null
+    private var archivoPendiente: String? = null
 
     // ── Scroll (fix mapa) ─────────────────────────────────────────────────────
     private lateinit var scrollViewPrincipal: ScrollView
@@ -83,10 +95,10 @@ class ActivityRegistroReporte : AppCompatActivity() {
         registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri == null) return@registerForActivityResult //Detiene el codigo inmediatamente
 
-            if (guardando || (modoEdicion && !reporteCargado)) return@registerForActivityResult
+            if (guardando || (modoEdicion && !reporteCargado && !fotosRestauradas)) return@registerForActivityResult
 
             if (fotosExistentes.size + imagenesSeleccionadas.size >= MAX_IMAGENES) {
-                Toast.makeText(this, "Máximo $MAX_IMAGENES fotos permitidas", Toast.LENGTH_SHORT).show()
+                DialogosHachi.advertencia(this, "Límite de fotografías", "Puedes agregar hasta $MAX_IMAGENES fotografías.")
                 return@registerForActivityResult
             }
 
@@ -97,10 +109,115 @@ class ActivityRegistroReporte : AppCompatActivity() {
                 )
             } catch (e: Exception) { /* ignorar */ }
 
-            imagenesSeleccionadas.add(uri)
-            actualizarMiniaturas()
-            actualizarImagenPrincipal()
+            agregarFotoSeleccionada(uri)
         }
+
+    // Captura de una fotografía de resolución completa.
+    private val tomarFoto = registerForActivityResult(
+        ActivityResultContracts.TakePicture()
+    ) { exito ->
+        val uri = fotoPendiente
+        val archivo = archivoPendiente?.let { File(it) }
+        fotoPendiente = null
+        archivoPendiente = null
+
+        if (exito && uri != null && archivo != null && archivo.length() > 0L) {
+            if (!agregarFotoSeleccionada(uri)) archivo.delete()
+        } else {
+            archivo?.delete()
+            if (exito) {
+                DialogosHachi.error(this, "Fotografía no disponible",
+                    "No se pudo recuperar la fotografía. Intenta nuevamente.")
+            }
+        }
+    }
+
+    private val permisoCamara = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { concedido ->
+        if (concedido) abrirCamara()
+        else DialogosHachi.advertencia(this, "Permiso de cámara",
+            "Autoriza el acceso a la cámara o elige una imagen existente.")
+    }
+
+    private fun agregarFotoSeleccionada(uri: Uri): Boolean {
+        if (guardando || (modoEdicion && !reporteCargado && !fotosRestauradas)) return false
+        if (fotosExistentes.size + imagenesSeleccionadas.size >= MAX_IMAGENES) {
+            DialogosHachi.advertencia(this, "Límite de fotografías",
+                "Puedes agregar hasta $MAX_IMAGENES fotografías.")
+            return false
+        }
+        imagenesSeleccionadas.add(uri)
+        actualizarMiniaturas()
+        // Mostrar la fotografía recién agregada, sin eliminar las anteriores.
+        imgPrincipal.scaleType = ImageView.ScaleType.CENTER_CROP
+        Glide.with(this).load(uri).centerCrop().into(imgPrincipal)
+        return true
+    }
+
+    private fun solicitarCamara() {
+        val permisos = packageManager.getPackageInfo(
+            packageName, PackageManager.GET_PERMISSIONS
+        ).requestedPermissions.orEmpty()
+        if (Manifest.permission.CAMERA in permisos &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) !=
+            PackageManager.PERMISSION_GRANTED) {
+            permisoCamara.launch(Manifest.permission.CAMERA)
+        } else {
+            abrirCamara()
+        }
+    }
+
+    private fun abrirCamara() {
+        if (guardando || (modoEdicion && !reporteCargado && !fotosRestauradas)) return
+        if (fotosExistentes.size + imagenesSeleccionadas.size >= MAX_IMAGENES) {
+            DialogosHachi.advertencia(this, "Límite de fotografías",
+                "Puedes agregar hasta $MAX_IMAGENES fotografías.")
+            return
+        }
+        try {
+            // Reutilizar la carpeta autorizada por el FileProvider de avistamientos.
+            val carpeta = File(cacheDir, "avistamientos")
+            if (!carpeta.isDirectory && !carpeta.mkdirs()) {
+                throw java.io.IOException("No se pudo crear la carpeta")
+            }
+            val archivo = File.createTempFile("reporte_", ".jpg", carpeta)
+            archivoPendiente = archivo.absolutePath
+            val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", archivo)
+            fotoPendiente = uri
+            tomarFoto.launch(uri)
+        } catch (_: Exception) {
+            archivoPendiente?.let { File(it).delete() }
+            archivoPendiente = null
+            fotoPendiente = null
+            DialogosHachi.error(this, "No se pudo abrir la cámara",
+                "Comprueba que el dispositivo tenga una aplicación de cámara o elige una imagen de la galería.")
+        }
+    }
+
+    private fun mostrarOpcionesFoto() {
+        if (guardando || (modoEdicion && !reporteCargado)) return
+        val vista = LayoutInflater.from(this).inflate(R.layout.dialog_seleccionar_foto, null)
+        vista.findViewById<LinearLayout>(R.id.contenedorSeleccionFoto).background =
+            GradientDrawable().apply {
+                setColor(Color.parseColor("#FFF6EC"))
+                cornerRadius = 24f * resources.displayMetrics.density
+            }
+        val dialogo = AlertDialog.Builder(this).setView(vista).create()
+        vista.findViewById<CardView>(R.id.btnTomarFoto).setOnClickListener {
+            dialogo.dismiss()
+            solicitarCamara()
+        }
+        vista.findViewById<CardView>(R.id.btnElegirGaleria).setOnClickListener {
+            dialogo.dismiss()
+            seleccionarImagenes.launch(arrayOf("image/*"))
+        }
+        vista.findViewById<Button>(R.id.btnCancelarFoto).setOnClickListener {
+            dialogo.dismiss()
+        }
+        dialogo.show()
+        dialogo.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+    }
 
     // ── Referencias a vistas de XML ──────────────────────────────────────────────────
     private lateinit var btnGuardar: View
@@ -130,6 +247,8 @@ class ActivityRegistroReporte : AppCompatActivity() {
             latitudSeleccionada = savedInstanceState.getDouble("latitudReporte")
             longitudSeleccionada = savedInstanceState.getDouble("longitudReporte")
             direccionSeleccionada = savedInstanceState.getString("direccionReporte").orEmpty()
+            fotoPendiente = savedInstanceState.getString("fotoCamaraReporte")?.let { Uri.parse(it) }
+            archivoPendiente = savedInstanceState.getString("archivoCamaraReporte")
         }
 
         // ── ScrollView ────────────────────────────────────────────────────────
@@ -196,6 +315,9 @@ class ActivityRegistroReporte : AppCompatActivity() {
 
         configurarMenu(spinnerTipoMascota, R.array.tipos_mascota, "Selecciona el tipo")
         configurarMenu(spinnerEstado, R.array.estados_mascota, "Selecciona el estado")
+        if (!modoEdicion && savedInstanceState == null) {
+            seleccionarOpcion(spinnerEstado, "Perdido")
+        }
         configurarBarras()
         spinnerTipoMascota.setOnItemSelectedListener(spinnerItemSelectedListener)
         spinnerEdad.setOnItemSelectedListener(spinnerItemSelectedListener)
@@ -204,24 +326,28 @@ class ActivityRegistroReporte : AppCompatActivity() {
         // Crea un objeto de la clase ReporteRepository.
         val repository = ReporteRepository()
 
-        // ── Paleta de colores ─────────────────────────────────────────────────
+        // ── Paleta de colores de mascotas ──────────────────────
+
         val colorMap = mapOf(
             R.id.colorNegro to Pair("#1A1A1A", "Negro"),
             R.id.colorGrisOscuro to Pair("#555555", "Gris oscuro"),
             R.id.colorGrisClaro to Pair("#BBBBBB", "Gris claro"),
-            R.id.colorBlanco to Pair("#F5F5F5", "Blanco"),
+            R.id.colorBlanco to Pair("#FFFFFF", "Blanco"),
+
             R.id.colorCafeOscuro to Pair("#4E2A04", "Café oscuro"),
             R.id.colorCafe to Pair("#8B4513", "Café"),
             R.id.colorBeige to Pair("#D2B48C", "Beige"),
             R.id.colorDorado to Pair("#DAA520", "Dorado"),
-            R.id.colorNaranja to Pair("#E07020", "Naranja"),
-            R.id.colorAmarillo to Pair("#F5D000", "Amarillo"),
-            R.id.colorRojo to Pair("#CC2200", "Rojo"),
-            R.id.colorRosa to Pair("#F4A0B0", "Rosa"),
-            R.id.colorAzul to Pair("#1565C0", "Azul"),
-            R.id.colorAzulClaro to Pair("#64B5F6", "Azul claro"),
-            R.id.colorVerde to Pair("#2E7D32", "Verde"),
-            R.id.colorVerdeClaro to Pair("#A5D6A7", "Verde claro")
+
+            R.id.colorNaranja to Pair("#D9823B", "Naranja"),
+            R.id.colorAmarillo to Pair("#F5E4C3", "Crema"),
+            R.id.colorRojo to Pair("#A0522D", "Café rojizo"),
+            R.id.colorRosa to Pair("#C68E58", "Canela"),
+
+            R.id.colorAzul to Pair("#778899", "Gris azulado"),
+            R.id.colorAzulClaro to Pair("#C0C0C0", "Plateado"),
+            R.id.colorVerde to Pair("#633A24", "Chocolate"),
+            R.id.colorVerdeClaro to Pair("#C2A679", "Arena")
         )
 
         // id → el id del componente del color en el XML y data el nombre del color
@@ -270,10 +396,10 @@ class ActivityRegistroReporte : AppCompatActivity() {
             /// Abre el selector de archivos del dispositivo y permite elegir imágenes. y de tipo image
             if (guardando || (modoEdicion && !reporteCargado)) return@setOnClickListener
             if (fotosExistentes.size + imagenesSeleccionadas.size >= MAX_IMAGENES) {
-                Toast.makeText(this, "Máximo $MAX_IMAGENES fotos permitidas. Elimina una para agregar otra.", Toast.LENGTH_SHORT).show()
+                DialogosHachi.advertencia(this, "Límite de fotografías", "Elimina una fotografía antes de agregar otra. El máximo es de $MAX_IMAGENES.")
                 return@setOnClickListener
             }
-            seleccionarImagenes.launch(arrayOf("image/*"))
+            mostrarOpcionesFoto()
         }
         // Comprueba si existe información guardada previamente en savedInstanceState.
         savedInstanceState?.getParcelableArrayList<Uri>("imagenesSeleccionadas")?.let { uris ->
@@ -316,173 +442,197 @@ class ActivityRegistroReporte : AppCompatActivity() {
             val edadMascota = spinnerEdad.selectedItem?.toString().orEmpty()
             val estadoMascota = spinnerEstado.selectedItem?.toString().orEmpty()
 
-            if (nombreMascota.isEmpty() || razaMascota.isEmpty() ||
-                colorMascota.isEmpty() || tamano.isEmpty() ||
-                descripcion.isEmpty()
-            ) {
-                Toast.makeText(this, "Complete todos los campos obligatorios", Toast.LENGTH_SHORT).show()
+            // Validar cada campo por separado para indicar qué falta.
+            val campoFaltante = when {
+                nombreMascota.isBlank() -> "Nombre de la mascota" to "Escribe el nombre de la mascota."
+                razaMascota.isBlank() -> "Raza requerida" to "Indica la raza de la mascota."
+                colorMascota.isBlank() -> "Color requerido" to "Selecciona o escribe el color de la mascota."
+                tamano.isBlank() -> "Tamaño requerido" to "Selecciona el tamaño de la mascota."
+                descripcion.isBlank() -> "Descripción requerida" to "Escribe una descripción de la mascota."
+                spinnerTipoMascota.selectedItemPosition <= 0 -> "Tipo requerido" to "Selecciona el tipo de mascota."
+                spinnerEdad.selectedItemPosition <= 0 -> "Edad requerida" to "Selecciona la edad de la mascota."
+                spinnerEstado.selectedItemPosition <= 0 -> "Estado requerido" to "Selecciona el estado de la mascota."
+                fechaExtravio.isBlank() || fechaExtravio == "Fecha" || fechaExtravio == "Fecha *" ->
+                    "Fecha requerida" to "Selecciona la fecha de extravío en el calendario."
+                latitudSeleccionada == 0.0 && longitudSeleccionada == 0.0 ->
+                    "Ubicación requerida" to "Selecciona la ubicación de la mascota en el mapa."
+                else -> null
+            }
+
+            if (campoFaltante != null) {
+                DialogosHachi.advertencia(this, campoFaltante.first, campoFaltante.second)
                 return@setOnClickListener
             }
 
-            if (spinnerTipoMascota.selectedItemPosition <= 0 ||
-                spinnerEdad.selectedItemPosition <= 0 || spinnerEstado.selectedItemPosition <= 0) {
-                Toast.makeText(this, "Selecciona el tipo, la edad y el estado de la mascota", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-
-            if (fechaExtravio.isEmpty() || fechaExtravio == "Fecha" || fechaExtravio == "Fecha *") {
-                Toast.makeText(this, "Seleccione la fecha de extravío", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-
-            if (latitudSeleccionada == 0.0 && longitudSeleccionada == 0.0) {
-                Toast.makeText(this, "Seleccione la ubicación en el mapa", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-
-            //// Obtiene el identificador (uid) del usuario actualmente autenticado
             val usuarioId = FirebaseAuth.getInstance().currentUser?.uid ?: run {
-                Toast.makeText(this, "Debes iniciar sesión para reportar", Toast.LENGTH_SHORT).show()
+                DialogosHachi.advertencia(this, "Sesión requerida", "Debes iniciar sesión para guardar un reporte.")
                 return@setOnClickListener
             }
 
-            // En edición se actualiza el documento original, conservando las fotos elegidas.
-            if (modoEdicion) {
-                btnGuardar.isEnabled = false
-                val datos = hashMapOf<String, Any>(
-                    "nombreMascota" to nombreMascota,
-                    "tipoMascota" to tipoMascota,
-                    "razaMascota" to razaMascota,
-                    "colorMascota" to colorMascota,
-                    "tamano" to tamano,
-                    "edadMascota" to edadMascota,
-                    "estadoMascota" to estadoMascota,
-                    "descripcion" to descripcion,
-                    "notaAdicional" to notaAdicional,
-                    "recompensa" to recompensa,
-                    "fechaExtravio" to fechaExtravio,
-                    "direccion" to direccionSeleccionada,
-                    "latitud" to latitudSeleccionada,
-                    "longitud" to longitudSeleccionada
-                )
-                guardando = true
-                btnFoto.isEnabled = false
-                val urlsConservadas = fotosExistentes.toList()
-                val nuevasFotos = imagenesSeleccionadas.toList()
+            DialogosHachi.confirmar(
+                this,
+                if (modoEdicion) "Guardar cambios" else "Publicar reporte",
+                if (modoEdicion) "¿Deseas guardar los cambios del reporte de $nombreMascota?"
+                else "¿Deseas publicar el reporte de $nombreMascota?",
+                if (modoEdicion) "Guardar" else "Publicar"
+            ) confirmar@{
+                if (guardando || (modoEdicion && !reporteCargado)) return@confirmar
+                if (FirebaseAuth.getInstance().currentUser?.uid != usuarioId) {
+                    DialogosHachi.advertencia(this, "Sesión requerida", "Tu sesión cambió. Vuelve a iniciar sesión e intenta nuevamente.")
+                    return@confirmar
+                }
 
-                subirImagenes(
-                    uris = nuevasFotos,
-                    usuarioId = usuarioId,
-                    onComplete = { urlsNuevas ->
-                        runOnUiThread {
-                            datos["imagenesUrl"] = urlsConservadas + urlsNuevas
-                            repository.actualizarReporte(
-                                reporteId = reporteId,
-                                datos = datos,
-                                onSuccess = {
-                                    runOnUiThread {
-                                        if (!isFinishing && !isDestroyed) {
-                                            androidx.appcompat.app.AlertDialog.Builder(this)
-                                                .setTitle("Reporte actualizado")
-                                                .setMessage("Los cambios de tu reporte se guardaron correctamente.")
-                                                .setIcon(android.R.drawable.ic_dialog_info)
-                                                .setCancelable(false)
-                                                .setPositiveButton("Aceptar") { _, _ ->
+                // En edición se actualiza el documento original, conservando las fotos elegidas.
+                if (modoEdicion) {
+                    btnGuardar.isEnabled = false
+                    val datos = hashMapOf<String, Any>(
+                        "nombreMascota" to nombreMascota,
+                        "tipoMascota" to tipoMascota,
+                        "razaMascota" to razaMascota,
+                        "colorMascota" to colorMascota,
+                        "tamano" to tamano,
+                        "edadMascota" to edadMascota,
+                        "estadoMascota" to estadoMascota,
+                        "descripcion" to descripcion,
+                        "notaAdicional" to notaAdicional,
+                        "recompensa" to recompensa,
+                        "fechaExtravio" to fechaExtravio,
+                        "direccion" to direccionSeleccionada,
+                        "latitud" to latitudSeleccionada,
+                        "longitud" to longitudSeleccionada
+                    )
+                    guardando = true
+                    btnFoto.isEnabled = false
+                    val urlsConservadas = fotosExistentes.toList()
+                    val nuevasFotos = imagenesSeleccionadas.toList()
+
+                    subirImagenes(
+                        uris = nuevasFotos,
+                        usuarioId = usuarioId,
+                        onComplete = { urlsNuevas ->
+                            runOnUiThread {
+                                datos["imagenesUrl"] = urlsConservadas + urlsNuevas
+                                repository.actualizarReporte(
+                                    reporteId = reporteId,
+                                    datos = datos,
+                                    onSuccess = {
+                                        runOnUiThread {
+                                            if (!isFinishing && !isDestroyed) {
+                                                DialogosHachi.exito(
+                                                    this,
+                                                    "Reporte actualizado",
+                                                    "Los cambios de tu reporte se guardaron correctamente."
+                                                ) {
+
                                                     setResult(RESULT_OK)
+
+                                                    val intent = Intent(
+                                                        this,
+                                                        ActivityHistorial::class.java
+                                                    )
+
+                                                    intent.flags =
+                                                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                                                                Intent.FLAG_ACTIVITY_SINGLE_TOP
+
+                                                    startActivity(intent)
+
                                                     finish()
                                                 }
-                                                .show()
+                                            }
+                                        }
+                                    },
+                                    onError = { e ->
+                                        runOnUiThread {
+                                            // Las fotos ya subidas se conservan para reintentar sin duplicar la subida.
+                                            fotosExistentes.clear()
+                                            fotosExistentes.addAll(urlsConservadas + urlsNuevas)
+                                            imagenesSeleccionadas.clear()
+                                            guardando = false
+                                            btnGuardar.isEnabled = true
+                                            btnFoto.isEnabled = true
+                                            actualizarMiniaturas()
+                                            actualizarImagenPrincipal()
+                                            DialogosHachi.error(this, "Error al actualizar", "No se pudieron guardar los cambios del reporte. Intenta nuevamente.")
                                         }
                                     }
-                                },
-                                onError = { e ->
-                                    runOnUiThread {
-                                        // Las fotos ya subidas se conservan para reintentar sin duplicar la subida.
-                                        fotosExistentes.clear()
-                                        fotosExistentes.addAll(urlsConservadas + urlsNuevas)
-                                        imagenesSeleccionadas.clear()
-                                        guardando = false
-                                        btnGuardar.isEnabled = true
-                                        btnFoto.isEnabled = true
-                                        actualizarMiniaturas()
-                                        actualizarImagenPrincipal()
-                                        Toast.makeText(this, "Error al actualizar: ${e.message}", Toast.LENGTH_LONG).show()
-                                    }
-                                }
-                            )
+                                )
+                            }
+                        },
+                        onFailure = { e ->
+                            runOnUiThread {
+                                guardando = false
+                                btnGuardar.isEnabled = true
+                                btnFoto.isEnabled = true
+                                DialogosHachi.error(this, "Error al subir fotografías", "No se pudieron subir las fotografías. Revisa tu conexión e intenta nuevamente.")
+                            }
                         }
+                    )
+                    return@confirmar
+                }
+
+                guardando = true
+                btnFoto.isEnabled = false
+                btnGuardar.isEnabled = false
+                Toast.makeText(this, "Subiendo imágenes…", Toast.LENGTH_SHORT).show()
+
+                subirImagenes(
+                    uris = imagenesSeleccionadas.toList(),
+                    usuarioId = usuarioId,
+                    // Se ejecutará cuando todas las imágenes se hayan subido correctamente.
+                    onComplete = { urlsImagenes ->
+                        val reporte = Reporte(
+                            usuarioId = usuarioId,
+                            nombreMascota = nombreMascota,
+                            tipoMascota = tipoMascota,
+                            razaMascota = razaMascota,
+                            colorMascota = colorMascota,
+                            tamano = tamano,
+                            edadMascota = edadMascota,
+                            estadoMascota = estadoMascota,
+                            descripcion = descripcion,
+                            notaAdicional = notaAdicional,
+                            recompensa = recompensa,
+                            fechaExtravio = fechaExtravio,
+                            direccion = direccionSeleccionada,
+                            latitud = latitudSeleccionada,
+                            longitud = longitudSeleccionada,
+                            imagenesUrl = urlsImagenes,
+                            fechaPublicacion = Timestamp.now()
+                        )
+
+                        // // Guarda el reporte en Firebase.
+                        repository.guardarReporte(
+                            reporte = reporte,
+                            onSuccess = {
+                                runOnUiThread {
+                                    DialogosHachi.exito(
+                                        this,
+                                        "¡Reporte publicado!",
+                                        "El reporte de $nombreMascota se publicó correctamente."
+                                    ) { finish() }
+                                }
+                            },
+                            onError = { e ->
+                                runOnUiThread {
+                                    DialogosHachi.error(this, "Error al publicar", "No se pudo guardar el reporte. Intenta nuevamente.")
+                                    guardando = false
+                                    btnFoto.isEnabled = true
+                                    btnGuardar.isEnabled = true
+                                }
+                            }
+                        )
                     },
                     onFailure = { e ->
                         runOnUiThread {
+                            DialogosHachi.error(this, "Error al subir fotografías", "No se pudieron subir las fotografías. Revisa tu conexión e intenta nuevamente.")
                             guardando = false
-                            btnGuardar.isEnabled = true
                             btnFoto.isEnabled = true
-                            Toast.makeText(this, "Error al subir imágenes: ${e.message}", Toast.LENGTH_LONG).show()
+                            btnGuardar.isEnabled = true
                         }
                     }
                 )
-                return@setOnClickListener
             }
-
-            guardando = true
-            btnFoto.isEnabled = false
-            btnGuardar.isEnabled = false
-            Toast.makeText(this, "Subiendo imágenes…", Toast.LENGTH_SHORT).show()
-
-            subirImagenes(
-                uris = imagenesSeleccionadas.toList(),
-                usuarioId = usuarioId,
-                // Se ejecutará cuando todas las imágenes se hayan subido correctamente.
-                onComplete = { urlsImagenes ->
-                    val reporte = Reporte(
-                        usuarioId = usuarioId,
-                        nombreMascota = nombreMascota,
-                        tipoMascota = tipoMascota,
-                        razaMascota = razaMascota,
-                        colorMascota = colorMascota,
-                        tamano = tamano,
-                        edadMascota = edadMascota,
-                        estadoMascota = estadoMascota,
-                        descripcion = descripcion,
-                        notaAdicional = notaAdicional,
-                        recompensa = recompensa,
-                        fechaExtravio = fechaExtravio,
-                        direccion = direccionSeleccionada,
-                        latitud = latitudSeleccionada,
-                        longitud = longitudSeleccionada,
-                        imagenesUrl = urlsImagenes,
-                        fechaPublicacion = Timestamp.now()
-                    )
-
-                    // // Guarda el reporte en Firebase.
-                    repository.guardarReporte(
-                        reporte = reporte,
-                        onSuccess = {
-                            runOnUiThread {
-                                Toast.makeText(this, "Reporte guardado con éxito", Toast.LENGTH_SHORT).show()
-                                btnGuardar.isEnabled = true
-                                finish()
-                            }
-                        },
-                        onError = { e ->
-                            runOnUiThread {
-                                Toast.makeText(this, "Error al guardar: ${e.message}", Toast.LENGTH_SHORT).show()
-                                guardando = false
-                                btnFoto.isEnabled = true
-                                btnGuardar.isEnabled = true
-                            }
-                        }
-                    )
-                },
-                onFailure = { e ->
-                    runOnUiThread {
-                        Toast.makeText(this, "Error al subir imágenes: ${e.message}", Toast.LENGTH_SHORT).show()
-                        guardando = false
-                        btnFoto.isEnabled = true
-                        btnGuardar.isEnabled = true
-                    }
-                }
-            )
         }
         // ================= FOTO DE PERFIL =================
 
@@ -529,8 +679,7 @@ class ActivityRegistroReporte : AppCompatActivity() {
     ) {
         val uid = FirebaseAuth.getInstance().currentUser?.uid
         if (reporteId.isBlank() || uid == null) {
-            Toast.makeText(this, "No se pudo identificar el reporte o el usuario", Toast.LENGTH_LONG).show()
-            finish()
+            DialogosHachi.error(this, "Reporte no disponible", "No se pudo identificar el reporte o tu sesión. Regresa e intenta nuevamente.") { finish() }
             return
         }
 
@@ -539,8 +688,7 @@ class ActivityRegistroReporte : AppCompatActivity() {
             .addOnSuccessListener { documento ->
                 val reporte = documento.toObject(Reporte::class.java)
                 if (reporte == null || reporte.usuarioId != uid) {
-                    Toast.makeText(this, "Reporte inexistente o sin permiso de edición", Toast.LENGTH_LONG).show()
-                    finish()
+                    DialogosHachi.error(this, "No puedes editar este reporte", "El reporte no existe o no tienes permiso para modificarlo.") { finish() }
                     return@addOnSuccessListener
                 }
 
@@ -590,8 +738,7 @@ class ActivityRegistroReporte : AppCompatActivity() {
                 btnGuardar.isEnabled = true
             }
             .addOnFailureListener { e ->
-                Toast.makeText(this, "Error al cargar reporte: ${e.message}", Toast.LENGTH_LONG).show()
-                finish()
+                DialogosHachi.error(this, "Error al cargar el reporte", "No se pudo cargar la información. Regresa e intenta nuevamente.") { finish() }
             }
     }
 
@@ -740,6 +887,8 @@ class ActivityRegistroReporte : AppCompatActivity() {
         outState.putDouble("latitudReporte", latitudSeleccionada)
         outState.putDouble("longitudReporte", longitudSeleccionada)
         outState.putString("direccionReporte", direccionSeleccionada)
+        outState.putString("fotoCamaraReporte", fotoPendiente?.toString())
+        outState.putString("archivoCamaraReporte", archivoPendiente)
         if (modoEdicion && (reporteCargado || fotosRestauradas)) {
             outState.putStringArrayList("fotosExistentes", ArrayList(fotosExistentes))
         }

@@ -37,7 +37,7 @@
                     android:id="@+id/imgMascotaSeleccion"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:src="@drawable/images"
+                    android:src="@drawable/foto"
                     android:scaleType="centerCrop"
                     android:contentDescription="Foto de la mascota" />
 

@@ -21,7 +21,6 @@
     <string-array name="estados_mascota">
         <item>Estado</item>
         <item>Perdido</item>
-        <item>Encontrado</item>
         <item>Visto</item>
     </string-array>
 

@@ -102,8 +102,8 @@ class ReporteAdapter(
 
             "visto" -> {
 
-                colorFondo = "#FFF0D1"
-                colorTexto = "#A35D00"
+                colorFondo = "#c8f4fa"
+                colorTexto = "#010103"
             }
 
             "encontrado", "en resguardo" -> {
@@ -142,9 +142,9 @@ class ReporteAdapter(
 
         Glide.with(holder.itemView)
             .load(imagenUrl)
-            .placeholder(R.drawable.images)
-            .error(R.drawable.images)
-            .fallback(R.drawable.images)
+            .placeholder(R.drawable.foto)
+            .error(R.drawable.foto)
+            .fallback(R.drawable.foto)
             .centerCrop()
             .into(holder.imgMascota)
 

@@ -55,7 +55,7 @@ class ActivityVolante : AppCompatActivity(), OnMapReadyCallback {
         val imagenUrl = intent.getStringExtra("imagenUrl")
         val imgMascota = findViewById<ImageView>(R.id.imgMascota)
         if (!imagenUrl.isNullOrEmpty()) {
-            Glide.with(this).load(imagenUrl).placeholder(R.drawable.images).into(imgMascota)
+            Glide.with(this).load(imagenUrl).placeholder(R.drawable.foto).into(imgMascota)
         }
 
         // Nombre del dueño desde Firestore

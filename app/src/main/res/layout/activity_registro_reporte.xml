@@ -65,7 +65,7 @@
                                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:text="Gris claro" android:textColor="#493525" android:textSize="11sp"/>
                             </LinearLayout>
                             <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center" android:padding="4dp">
-                                <View android:id="@+id/colorBlanco" android:layout_width="42dp" android:layout_height="42dp" android:layout_marginEnd="0dp" android:background="@drawable/circle_color_swatch" android:backgroundTint="#F5F5F5" android:clickable="true" android:focusable="true" android:contentDescription="Blanco"/>
+                                <View android:id="@+id/colorBlanco" android:layout_width="42dp" android:layout_height="42dp" android:layout_marginEnd="0dp" android:background="@drawable/circle_color_swatch" android:backgroundTint="#FFFFFF" android:clickable="true" android:focusable="true" android:contentDescription="Blanco"/>
                                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:text="Blanco" android:textColor="#493525" android:textSize="11sp"/>
                             </LinearLayout>
                         </LinearLayout>
@@ -89,38 +89,38 @@
                         </LinearLayout>
                         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center">
                             <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center" android:padding="4dp">
-                                <View android:id="@+id/colorNaranja" android:layout_width="42dp" android:layout_height="42dp" android:layout_marginEnd="0dp" android:background="@drawable/circle_color_swatch" android:backgroundTint="#E07020" android:clickable="true" android:focusable="true" android:contentDescription="Naranja"/>
+                                <View android:id="@+id/colorNaranja" android:layout_width="42dp" android:layout_height="42dp" android:layout_marginEnd="0dp" android:background="@drawable/circle_color_swatch" android:backgroundTint="#D9823B" android:clickable="true" android:focusable="true" android:contentDescription="Naranja"/>
                                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:text="Naranja" android:textColor="#493525" android:textSize="11sp"/>
                             </LinearLayout>
                             <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center" android:padding="4dp">
-                                <View android:id="@+id/colorAmarillo" android:layout_width="42dp" android:layout_height="42dp" android:layout_marginEnd="0dp" android:background="@drawable/circle_color_swatch" android:backgroundTint="#F5D000" android:clickable="true" android:focusable="true" android:contentDescription="Amarillo"/>
-                                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:text="Amarillo" android:textColor="#493525" android:textSize="11sp"/>
+                                <View android:id="@+id/colorAmarillo" android:layout_width="42dp" android:layout_height="42dp" android:layout_marginEnd="0dp" android:background="@drawable/circle_color_swatch" android:backgroundTint="#F5E4C3" android:clickable="true" android:focusable="true" android:contentDescription="Crema"/>
+                                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:text="Crema" android:textColor="#493525" android:textSize="11sp"/>
                             </LinearLayout>
                             <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center" android:padding="4dp">
-                                <View android:id="@+id/colorRojo" android:layout_width="42dp" android:layout_height="42dp" android:layout_marginEnd="0dp" android:background="@drawable/circle_color_swatch" android:backgroundTint="#CC2200" android:clickable="true" android:focusable="true" android:contentDescription="Rojo"/>
-                                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:text="Rojo" android:textColor="#493525" android:textSize="11sp"/>
+                                <View android:id="@+id/colorRojo" android:layout_width="42dp" android:layout_height="42dp" android:layout_marginEnd="0dp" android:background="@drawable/circle_color_swatch" android:backgroundTint="#A0522D" android:clickable="true" android:focusable="true" android:contentDescription="Café rojizo"/>
+                                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:text="Café rojizo" android:textColor="#493525" android:textSize="11sp"/>
                             </LinearLayout>
                             <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center" android:padding="4dp">
-                                <View android:id="@+id/colorRosa" android:layout_width="42dp" android:layout_height="42dp" android:layout_marginEnd="0dp" android:background="@drawable/circle_color_swatch" android:backgroundTint="#F4A0B0" android:clickable="true" android:focusable="true" android:contentDescription="Rosa"/>
-                                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:text="Rosa" android:textColor="#493525" android:textSize="11sp"/>
+                                <View android:id="@+id/colorRosa" android:layout_width="42dp" android:layout_height="42dp" android:layout_marginEnd="0dp" android:background="@drawable/circle_color_swatch" android:backgroundTint="#C68E58" android:clickable="true" android:focusable="true" android:contentDescription="Canela"/>
+                                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:text="Canela" android:textColor="#493525" android:textSize="11sp"/>
                             </LinearLayout>
                         </LinearLayout>
                         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center">
                             <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center" android:padding="4dp">
-                                <View android:id="@+id/colorAzul" android:layout_width="42dp" android:layout_height="42dp" android:layout_marginEnd="0dp" android:background="@drawable/circle_color_swatch" android:backgroundTint="#1565C0" android:clickable="true" android:focusable="true" android:contentDescription="Azul"/>
-                                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:text="Azul" android:textColor="#493525" android:textSize="11sp"/>
+                                <View android:id="@+id/colorAzul" android:layout_width="42dp" android:layout_height="42dp" android:layout_marginEnd="0dp" android:background="@drawable/circle_color_swatch" android:backgroundTint="#778899" android:clickable="true" android:focusable="true" android:contentDescription="Gris azulado"/>
+                                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:text="Gris azulado" android:textColor="#493525" android:textSize="11sp"/>
                             </LinearLayout>
                             <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center" android:padding="4dp">
-                                <View android:id="@+id/colorAzulClaro" android:layout_width="42dp" android:layout_height="42dp" android:layout_marginEnd="0dp" android:background="@drawable/circle_color_swatch" android:backgroundTint="#64B5F6" android:clickable="true" android:focusable="true" android:contentDescription="Azul claro"/>
-                                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:text="Azul claro" android:textColor="#493525" android:textSize="11sp"/>
+                                <View android:id="@+id/colorAzulClaro" android:layout_width="42dp" android:layout_height="42dp" android:layout_marginEnd="0dp" android:background="@drawable/circle_color_swatch" android:backgroundTint="#C0C0C0" android:clickable="true" android:focusable="true" android:contentDescription="Plateado"/>
+                                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:text="Plateado" android:textColor="#493525" android:textSize="11sp"/>
                             </LinearLayout>
                             <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center" android:padding="4dp">
-                                <View android:id="@+id/colorVerde" android:layout_width="42dp" android:layout_height="42dp" android:layout_marginEnd="0dp" android:background="@drawable/circle_color_swatch" android:backgroundTint="#2E7D32" android:clickable="true" android:focusable="true" android:contentDescription="Verde"/>
-                                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:text="Verde" android:textColor="#493525" android:textSize="11sp"/>
+                                <View android:id="@+id/colorVerde" android:layout_width="42dp" android:layout_height="42dp" android:layout_marginEnd="0dp" android:background="@drawable/circle_color_swatch" android:backgroundTint="#633A24" android:clickable="true" android:focusable="true" android:contentDescription="Chocolate"/>
+                                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:text="Chocolate" android:textColor="#493525" android:textSize="11sp"/>
                             </LinearLayout>
                             <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center" android:padding="4dp">
-                                <View android:id="@+id/colorVerdeClaro" android:layout_width="42dp" android:layout_height="42dp" android:background="@drawable/circle_color_swatch" android:backgroundTint="#A5D6A7" android:clickable="true" android:focusable="true" android:layout_marginEnd="0dp" android:contentDescription="Verde claro"/>
-                                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:text="Verde claro" android:textColor="#493525" android:textSize="11sp"/>
+                                <View android:id="@+id/colorVerdeClaro" android:layout_width="42dp" android:layout_height="42dp" android:background="@drawable/circle_color_swatch" android:backgroundTint="#C2A679" android:clickable="true" android:focusable="true" android:layout_marginEnd="0dp" android:contentDescription="Arena"/>
+                                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:text="Arena" android:textColor="#493525" android:textSize="11sp"/>
                             </LinearLayout>
                         </LinearLayout>
                     </LinearLayout>

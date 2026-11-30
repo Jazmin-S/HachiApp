@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/contenedorDialogo"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:gravity="center_horizontal"
+    android:padding="24dp"
+    android:background="#FFF6EC">
+
+    <!-- ================= ICONO DEL MENSAJE ================= -->
+
+    <androidx.cardview.widget.CardView
+        android:id="@+id/cardIconoDialogo"
+        android:layout_width="76dp"
+        android:layout_height="76dp"
+        app:cardCornerRadius="38dp"
+        app:cardElevation="0dp"
+        app:cardBackgroundColor="#E4F3E5">
+
+        <ImageView
+            android:id="@+id/imgIconoDialogo"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:padding="18dp"
+            android:scaleType="fitCenter"
+            android:importantForAccessibility="no"
+            android:src="@android:drawable/ic_dialog_info"
+            app:tint="#2E7D32" />
+
+    </androidx.cardview.widget.CardView>
+
+    <!-- ================= TÍTULO ================= -->
+
+    <TextView
+        android:id="@+id/txtTituloDialogo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="18dp"
+        android:gravity="center"
+        android:textColor="#2D1A00"
+        android:textSize="23sp"
+        android:textStyle="bold"
+        tools:text="¡Reporte publicado!" />
+
+    <!-- ================= MENSAJE ================= -->
+
+    <TextView
+        android:id="@+id/txtMensajeDialogo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:layout_marginBottom="22dp"
+        android:gravity="center"
+        android:lineSpacingExtra="3dp"
+        android:textColor="#675443"
+        android:textSize="15sp"
+        tools:text="Tu reporte se ha registrado correctamente." />
+
+    <!-- ================= BOTONES ================= -->
+
+    <LinearLayout
+        android:id="@+id/contenedorBotonesDialogo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:baselineAligned="false">
+
+        <!-- CANCELAR -->
+
+        <Button
+            android:id="@+id/btnCancelarDialogo"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:minHeight="50dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="6dp"
+            android:backgroundTint="#EDD5B6"
+            android:text="Cancelar"
+            android:textAllCaps="false"
+            android:textColor="#70451F"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:visibility="gone"
+            tools:visibility="visible" />
+
+        <!-- ACEPTAR O CONFIRMAR -->
+
+        <Button
+            android:id="@+id/btnAceptarDialogo"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:minHeight="50dp"
+            android:layout_weight="1"
+            android:backgroundTint="#2E7D32"
+            android:text="Aceptar"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+    </LinearLayout>
+
+</LinearLayout>

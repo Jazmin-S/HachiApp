@@ -92,9 +92,9 @@ class MascotaSeleccionAdapter(
 
         Glide.with(vista)
             .load(mascota.imagenesUrl.firstOrNull())
-            .placeholder(R.drawable.images)
-            .error(R.drawable.images)
-            .fallback(R.drawable.images)
+            .placeholder(R.drawable.foto)
+            .error(R.drawable.foto)
+            .fallback(R.drawable.foto)
             .centerCrop()
             .into(imagen)
 

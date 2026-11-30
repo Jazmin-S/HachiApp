@@ -8,7 +8,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.*
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.cloudinary.android.MediaManager
 import com.cloudinary.android.callback.ErrorInfo
@@ -24,6 +23,8 @@ import de.hdodenhof.circleimageview.CircleImageView
 class ActivityPerfil : AppCompatActivity() {
 
     private val repository = UsuarioRepository()
+    private var perfilCargado = false
+    private var guardando = false
 
     // Imagen seleccionada desde galería
     private var imagenSeleccionada: Uri? = null
@@ -51,23 +52,18 @@ class ActivityPerfil : AppCompatActivity() {
 
         findViewById<MaterialButton>(R.id.btnCerrarSesion).setOnClickListener {
 
-            AlertDialog.Builder(this)
-                .setTitle("Cerrar sesión")
-                .setMessage("¿Estás seguro de que quieres cerrar sesión?")
-                .setPositiveButton("Cerrar sesión") { _, _ ->
-
-                    FirebaseAuth.getInstance().signOut()
-
-                    // Limpia stack para evitar regresar con back
-                    val intent = Intent(this, Activity_Login::class.java).apply {
-                        flags =
-                            Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                    }
-
-                    startActivity(intent)
+            if (guardando) return@setOnClickListener
+            DialogosHachi.confirmar(
+                this, "Cerrar sesión",
+                "¿Estás seguro de que quieres cerrar sesión?", "Cerrar sesión"
+            ) {
+                FirebaseAuth.getInstance().signOut()
+                val intent = Intent(this, Activity_Login::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
                 }
-                .setNegativeButton("Cancelar", null)
-                .show()
+                startActivity(intent)
+                finish()
+            }
         }
     }
 
@@ -107,7 +103,7 @@ class ActivityPerfil : AppCompatActivity() {
             ActivityResultContracts.GetContent()
         ) { uri ->
 
-            if (uri != null) {
+            if (uri != null && !guardando && perfilCargado) {
 
                 imagenSeleccionada = uri
 
@@ -117,15 +113,22 @@ class ActivityPerfil : AppCompatActivity() {
         }
 
         findViewById<CircleImageView>(R.id.imgPerfil).setOnClickListener {
-            seleccionarImagen.launch("image/*")
+            if (!guardando && perfilCargado) seleccionarImagen.launch("image/*")
         }
     }
 
     // ================= CARGAR PERFIL DESDE FIRESTORE =================
     private fun cargarPerfil() {
 
+        perfilCargado = false
+        findViewById<MaterialButton>(R.id.btnGuardarPerfil).isEnabled = false
+        if (FirebaseAuth.getInstance().currentUser == null) {
+            DialogosHachi.advertencia(this, "Sesión requerida", "Inicia sesión para consultar tu perfil.")
+            return
+        }
         repository.obtenerPerfil(
             onSuccess = { usuario ->
+                if (isFinishing || isDestroyed) return@obtenerPerfil
 
                 findViewById<EditText>(R.id.editNombre).setText(usuario.nombre)
                 findViewById<EditText>(R.id.editDescripcion).setText(usuario.descripcion)
@@ -151,8 +154,13 @@ class ActivityPerfil : AppCompatActivity() {
 
                     urlImagenCloudinary = usuario.fotoPerfil
                 }
+                perfilCargado = true
+                findViewById<MaterialButton>(R.id.btnGuardarPerfil).isEnabled = true
             },
-            onError = {}
+            onError = {
+                DialogosHachi.error(this, "Error al cargar el perfil",
+                    "No se pudo recuperar tu información. Regresa a la pantalla anterior e intenta nuevamente.")
+            }
         )
     }
 
@@ -162,29 +170,41 @@ class ActivityPerfil : AppCompatActivity() {
         findViewById<MaterialButton>(R.id.btnGuardarPerfil)
             .setOnClickListener {
 
-                val nombre =
-                    findViewById<EditText>(R.id.editNombre).text.toString().trim()
-
-                val descripcion =
-                    findViewById<EditText>(R.id.editDescripcion).text.toString().trim()
-
-                val edad =
-                    findViewById<Spinner>(R.id.spinnerEdad).selectedItem.toString()
-
-                val correo =
-                    FirebaseAuth.getInstance().currentUser?.email ?: ""
-
-                // Validación mínima obligatoria
-                if (nombre.isEmpty()) {
-                    Toast.makeText(this, "El nombre es obligatorio", Toast.LENGTH_SHORT).show()
+                if (guardando || !perfilCargado) return@setOnClickListener
+                val usuarioActual = FirebaseAuth.getInstance().currentUser
+                if (usuarioActual == null) {
+                    DialogosHachi.advertencia(this, "Sesión requerida", "Inicia sesión antes de guardar tu perfil.")
                     return@setOnClickListener
                 }
-
-                // Si hay imagen nueva → subir a Cloudinary
-                if (imagenSeleccionada != null) {
-                    subirImagenYGuardar(imagenSeleccionada!!, nombre, correo, edad, descripcion)
-                } else {
-                    guardarEnFirestore(nombre, correo, edad, descripcion, urlImagenCloudinary)
+                val campoNombre = findViewById<EditText>(R.id.editNombre)
+                val nombre = campoNombre.text.toString().trim()
+                val descripcion = findViewById<EditText>(R.id.editDescripcion).text.toString().trim()
+                val edad = findViewById<Spinner>(R.id.spinnerEdad).selectedItem?.toString().orEmpty()
+                val correo = usuarioActual.email.orEmpty()
+                if (nombre.isBlank()) {
+                    campoNombre.error = "Escribe tu nombre"
+                    DialogosHachi.advertencia(this, "Nombre requerido", "Escribe tu nombre antes de guardar los cambios.") {
+                        campoNombre.requestFocus()
+                    }
+                    return@setOnClickListener
+                }
+                if ((edad.toIntOrNull() ?: 0) !in 1..100) {
+                    DialogosHachi.advertencia(this, "Edad requerida", "Selecciona una edad válida.")
+                    return@setOnClickListener
+                }
+                DialogosHachi.confirmar(this, "Guardar cambios",
+                    "¿Deseas guardar las modificaciones de tu perfil?", "Guardar") {
+                    if (!guardando && FirebaseAuth.getInstance().currentUser?.uid == usuarioActual.uid) {
+                        mostrarCarga(true)
+                        val imagen = imagenSeleccionada
+                        if (imagen != null) {
+                            subirImagenYGuardar(imagen, nombre, correo, edad, descripcion)
+                        } else {
+                            guardarEnFirestore(nombre, correo, edad, descripcion, urlImagenCloudinary)
+                        }
+                    } else if (!guardando) {
+                        DialogosHachi.advertencia(this, "Sesión requerida", "Vuelve a iniciar sesión antes de guardar.")
+                    }
                 }
             }
     }
@@ -198,9 +218,11 @@ class ActivityPerfil : AppCompatActivity() {
         descripcion: String
     ) {
 
-        mostrarCarga(true)
-
-        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: "sin_uid"
+        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: run {
+            mostrarCarga(false)
+            DialogosHachi.advertencia(this, "Sesión requerida", "Inicia sesión para subir tu fotografía.")
+            return
+        }
 
         MediaManager.get()
             .upload(uri)
@@ -223,22 +245,28 @@ class ActivityPerfil : AppCompatActivity() {
                     val url =
                         resultData["secure_url"]?.toString() ?: ""
 
-                    urlImagenCloudinary = url
-
-                    // Guarda perfil ya con imagen subida
-                    guardarEnFirestore(nombre, correo, edad, descripcion, url)
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        if (url.isBlank()) {
+                            mostrarCarga(false)
+                            DialogosHachi.error(this@ActivityPerfil, "Error de fotografía", "No se obtuvo la imagen subida. Intenta nuevamente.")
+                            return@runOnUiThread
+                        }
+                        if (FirebaseAuth.getInstance().currentUser?.uid != uid) {
+                            mostrarCarga(false)
+                            DialogosHachi.advertencia(this@ActivityPerfil, "Sesión requerida", "Tu sesión cambió. Vuelve a iniciar sesión.")
+                            return@runOnUiThread
+                        }
+                        guardarEnFirestore(nombre, correo, edad, descripcion, url)
+                    }
                 }
 
                 override fun onError(requestId: String, error: ErrorInfo) {
 
-                    mostrarCarga(false)
-
                     runOnUiThread {
-                        Toast.makeText(
-                            this@ActivityPerfil,
-                            "Error al subir imagen: ${error.description}",
-                            Toast.LENGTH_SHORT
-                        ).show()
+                        mostrarCarga(false)
+                        DialogosHachi.error(this@ActivityPerfil, "Error al subir fotografía",
+                            "No se pudo subir tu fotografía. Verifica tu conexión e intenta nuevamente.")
                     }
                 }
             })
@@ -267,17 +295,20 @@ class ActivityPerfil : AppCompatActivity() {
             usuario = usuario,
             onSuccess = {
 
-                mostrarCarga(false)
-
-                imagenSeleccionada = null
-
-                Toast.makeText(this, "Perfil actualizado ✓", Toast.LENGTH_SHORT).show()
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    urlImagenCloudinary = fotoUrl
+                    imagenSeleccionada = null
+                    mostrarCarga(false)
+                    DialogosHachi.exito(this, "¡Perfil actualizado!", "Los cambios de tu perfil se guardaron correctamente.")
+                }
             },
-            onError = { exception ->
+            onError = { _ ->
 
-                mostrarCarga(false)
-
-                Toast.makeText(this, "Error: ${exception.message}", Toast.LENGTH_SHORT).show()
+                runOnUiThread {
+                    mostrarCarga(false)
+                    DialogosHachi.error(this, "Error al guardar el perfil", "No se pudieron guardar tus cambios. Verifica tu conexión e intenta nuevamente.")
+                }
             }
         )
     }
@@ -287,10 +318,17 @@ class ActivityPerfil : AppCompatActivity() {
 
         runOnUiThread {
 
+            if (isFinishing || isDestroyed) return@runOnUiThread
+            guardando = mostrar
+            findViewById<MaterialButton>(R.id.btnCerrarSesion).isEnabled = !mostrar
+            findViewById<CircleImageView>(R.id.imgPerfil).isEnabled = !mostrar
+            findViewById<EditText>(R.id.editNombre).isEnabled = !mostrar
+            findViewById<EditText>(R.id.editDescripcion).isEnabled = !mostrar
+            findViewById<Spinner>(R.id.spinnerEdad).isEnabled = !mostrar
             val btn = findViewById<MaterialButton>(R.id.btnGuardarPerfil)
             val progress = findViewById<ProgressBar>(R.id.progressBar)
 
-            btn.isEnabled = !mostrar
+            btn.isEnabled = !mostrar && perfilCargado
             btn.text = if (mostrar) "Guardando..." else "Guardar cambios"
             progress.visibility = if (mostrar) View.VISIBLE else View.GONE
         }

@@ -184,27 +184,29 @@
 
     <!-- ================= CUADRÍCULA DE REPORTES ================= -->
 
+    <!-- ================= MENÚ INFERIOR ================= -->
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recyclerReportes"
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:layout_marginTop="6dp"
         android:layout_marginBottom="6dp"
-        android:paddingStart="4dp"
-        android:paddingEnd="4dp"
-        android:paddingTop="2dp"
-        android:paddingBottom="8dp"
         android:clipToPadding="false"
+        android:paddingStart="4dp"
+        android:paddingTop="2dp"
+        android:paddingEnd="4dp"
+        android:paddingBottom="8dp"
         android:scrollbars="none"
-        app:layout_constraintTop_toBottomOf="@id/tvTituloReportes"
         app:layout_constraintBottom_toTopOf="@id/bottomContainer"
-        app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.0"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/tvTituloReportes"
+        app:layout_constraintVertical_bias="0.009"
         tools:layoutManager="androidx.recyclerview.widget.GridLayoutManager"
-        tools:spanCount="3"
-        tools:listitem="@layout/item_reporte" />
-
-    <!-- ================= MENÚ INFERIOR ================= -->
+        tools:listitem="@layout/item_reporte"
+        tools:spanCount="3" />
 
     <include
         android:id="@+id/bottomContainer"

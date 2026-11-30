@@ -1,13 +1,21 @@
 package com.example.hachiapp.Activity
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
+import android.view.LayoutInflater
+import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import java.io.File
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.widget.*
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.cardview.widget.CardView
 import androidx.core.view.ViewCompat
@@ -44,6 +52,9 @@ class Activity_registro_avistamiento : AppCompatActivity() {
     // Fotografía del avistamiento
 
     private var imagenSeleccionada: Uri? = null
+    private var fotoPendiente: Uri? = null
+    private var archivoPendiente: String? = null
+    private var publicando = false
 
     // Componentes de la interfaz
 
@@ -67,11 +78,117 @@ class Activity_registro_avistamiento : AppCompatActivity() {
 
             if (uri != null) {
 
+                try {
+                    contentResolver.takePersistableUriPermission(
+                        uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    )
+                } catch (_: SecurityException) { }
                 imagenSeleccionada = uri
-
-                imgAvistamiento.setImageURI(uri)
+                mostrarFotoSeleccionada()
             }
         }
+
+    private val tomarFoto = registerForActivityResult(
+        ActivityResultContracts.TakePicture()
+    ) { exito ->
+        val uri = fotoPendiente
+        val archivo = archivoPendiente?.let { File(it) }
+        if (exito && uri != null && archivo != null && archivo.length() > 0) {
+            imagenSeleccionada = uri
+            mostrarFotoSeleccionada()
+        } else {
+            archivo?.delete()
+            if (exito) {
+                DialogosHachi.error(this, "Fotografía no disponible",
+                    "No se pudo recuperar la fotografía. Intenta nuevamente.")
+            }
+        }
+        fotoPendiente = null
+        archivoPendiente = null
+    }
+
+    private val permisoCamara = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { concedido ->
+        if (concedido) abrirCamara()
+        else DialogosHachi.advertencia(this, "Permiso de cámara",
+            "Autoriza el acceso a la cámara o selecciona una imagen de la galería.")
+    }
+
+    private fun mostrarFotoSeleccionada() {
+        Glide.with(this).load(imagenSeleccionada).centerCrop()
+            .error(R.drawable.ic_camera_alt_24).into(imgAvistamiento)
+    }
+
+    private fun solicitarCamara() {
+        // Si el manifiesto declara CAMERA, Android exige concederlo.
+        val permisos = packageManager.getPackageInfo(
+            packageName, PackageManager.GET_PERMISSIONS
+        ).requestedPermissions.orEmpty()
+        if (Manifest.permission.CAMERA in permisos &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) !=
+            PackageManager.PERMISSION_GRANTED) {
+            permisoCamara.launch(Manifest.permission.CAMERA)
+        } else {
+            abrirCamara()
+        }
+    }
+
+    private fun abrirCamara() {
+        if (publicando) return
+        try {
+            val carpeta = File(cacheDir, "avistamientos")
+            if (!carpeta.exists() && !carpeta.mkdirs()) {
+                throw java.io.IOException("No se pudo crear la carpeta")
+            }
+            val archivo = File.createTempFile("avistamiento_", ".jpg", carpeta)
+            archivoPendiente = archivo.absolutePath
+            val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", archivo)
+            fotoPendiente = uri
+            tomarFoto.launch(uri)
+        } catch (_: Exception) {
+            archivoPendiente?.let { File(it).delete() }
+            archivoPendiente = null
+            fotoPendiente = null
+            DialogosHachi.error(this, "No se pudo abrir la cámara",
+                "Comprueba que el dispositivo tenga una aplicación de cámara disponible o elige una imagen de la galería.")
+        }
+    }
+
+    private fun mostrarOpcionesFoto() {
+        if (publicando) return
+        val vista = LayoutInflater.from(this).inflate(R.layout.dialog_seleccionar_foto, null)
+        vista.findViewById<LinearLayout>(R.id.contenedorSeleccionFoto).background =
+            GradientDrawable().apply {
+                setColor(Color.parseColor("#FFF6EC"))
+                cornerRadius = 24f * resources.displayMetrics.density
+            }
+        val dialogo = AlertDialog.Builder(this).setView(vista).create()
+        vista.findViewById<CardView>(R.id.btnTomarFoto).setOnClickListener {
+            dialogo.dismiss()
+            solicitarCamara()
+        }
+        vista.findViewById<CardView>(R.id.btnElegirGaleria).setOnClickListener {
+            dialogo.dismiss()
+            seleccionarImagen.launch(arrayOf("image/*"))
+        }
+        vista.findViewById<Button>(R.id.btnCancelarFoto).setOnClickListener {
+            dialogo.dismiss()
+        }
+        dialogo.show()
+        dialogo.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString("imagenAvistamiento", imagenSeleccionada?.toString())
+        outState.putString("fotoPendiente", fotoPendiente?.toString())
+        outState.putString("archivoPendiente", archivoPendiente)
+        outState.putDouble("latitudAvistamiento", latitud)
+        outState.putDouble("longitudAvistamiento", longitud)
+        outState.putString("direccionAvistamiento", direccion)
+        outState.putBoolean("ubicacionAvistamiento", ubicacionSeleccionada)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -104,6 +221,21 @@ class Activity_registro_avistamiento : AppCompatActivity() {
 
         initViews()
 
+        savedInstanceState?.let { estado ->
+            imagenSeleccionada = estado.getString("imagenAvistamiento")?.let { Uri.parse(it) }
+            fotoPendiente = estado.getString("fotoPendiente")?.let { Uri.parse(it) }
+            archivoPendiente = estado.getString("archivoPendiente")
+            latitud = estado.getDouble("latitudAvistamiento")
+            longitud = estado.getDouble("longitudAvistamiento")
+            direccion = estado.getString("direccionAvistamiento").orEmpty()
+            ubicacionSeleccionada = estado.getBoolean("ubicacionAvistamiento")
+            if (imagenSeleccionada != null) mostrarFotoSeleccionada()
+            if (ubicacionSeleccionada) {
+                tvDireccion.text = direccion.ifBlank { "Ubicación seleccionada" }
+                tvDireccion.setTextColor(Color.BLACK)
+            }
+        }
+
         // ================= RECIBIR MASCOTA =================
 
         reporteId =
@@ -118,17 +250,11 @@ class Activity_registro_avistamiento : AppCompatActivity() {
 
             btnPublicar.isEnabled = false
 
-            AlertDialog.Builder(this)
-                .setTitle("Selecciona una mascota")
-                .setMessage(
-                    "Debes seleccionar una mascota reportada antes de registrar un avistamiento."
-                )
-                .setCancelable(false)
-                .setPositiveButton("Aceptar") { _, _ ->
-
-                    finish()
-                }
-                .show()
+            DialogosHachi.advertencia(
+                this,
+                "Selecciona una mascota",
+                "Debes seleccionar una mascota reportada antes de registrar un avistamiento."
+            ) { finish() }
 
             return
         }
@@ -222,21 +348,11 @@ class Activity_registro_avistamiento : AppCompatActivity() {
                     return@addOnFailureListener
                 }
 
-                AlertDialog.Builder(this)
-                    .setTitle("Error de conexión")
-                    .setMessage(
-                        "No se pudo verificar el reporte de la mascota."
-                    )
-                    .setCancelable(false)
-                    .setPositiveButton("Reintentar") { _, _ ->
-
-                        verificarReporte()
-                    }
-                    .setNegativeButton("Cancelar") { _, _ ->
-
-                        finish()
-                    }
-                    .show()
+                DialogosHachi.error(
+                    this,
+                    "Error de conexión",
+                    "No se pudo verificar el reporte de la mascota. Regresa e intenta nuevamente."
+                ) { finish() }
             }
     }
 
@@ -244,15 +360,11 @@ class Activity_registro_avistamiento : AppCompatActivity() {
 
         btnPublicar.isEnabled = false
 
-        AlertDialog.Builder(this)
-            .setTitle("Reporte no disponible")
-            .setMessage(mensaje)
-            .setCancelable(false)
-            .setPositiveButton("Aceptar") { _, _ ->
-
-                finish()
-            }
-            .show()
+        DialogosHachi.advertencia(
+            this,
+            "Reporte no disponible",
+            mensaje
+        ) { finish() }
     }
 
     // ================= EVENTOS =================
@@ -263,14 +375,13 @@ class Activity_registro_avistamiento : AppCompatActivity() {
 
         imgAvistamiento.setOnClickListener {
 
-            seleccionarImagen.launch(
-                arrayOf("image/*")
-            )
+            mostrarOpcionesFoto()
         }
 
         // Seleccionar ubicación
 
         cardMapa.setOnClickListener {
+            if (publicando) return@setOnClickListener
 
             val intent = Intent(
                 this,
@@ -297,6 +408,7 @@ class Activity_registro_avistamiento : AppCompatActivity() {
         // Acceso al perfil
 
         btnPerfil.setOnClickListener {
+            if (publicando) return@setOnClickListener
 
             startActivity(
                 Intent(this, ActivityPerfil::class.java)
@@ -370,7 +482,8 @@ class Activity_registro_avistamiento : AppCompatActivity() {
 
         if (usuarioId.isNullOrBlank()) {
 
-            mostrarMensaje(
+            DialogosHachi.advertencia(
+                this,
                 "Sesión requerida",
                 "Debes iniciar sesión para registrar un avistamiento."
             )
@@ -382,7 +495,8 @@ class Activity_registro_avistamiento : AppCompatActivity() {
 
         if (reporteId.isBlank()) {
 
-            mostrarMensaje(
+            DialogosHachi.advertencia(
+                this,
                 "Mascota no seleccionada",
                 "Selecciona una mascota antes de continuar."
             )
@@ -399,6 +513,12 @@ class Activity_registro_avistamiento : AppCompatActivity() {
 
             etDescripcion.requestFocus()
 
+            DialogosHachi.advertencia(
+                this,
+                "Descripción requerida",
+                "Describe dónde y cómo viste a la mascota."
+            )
+
             return
         }
 
@@ -406,7 +526,8 @@ class Activity_registro_avistamiento : AppCompatActivity() {
 
         if (!ubicacionSeleccionada) {
 
-            mostrarMensaje(
+            DialogosHachi.advertencia(
+                this,
                 "Ubicación requerida",
                 "Selecciona en el mapa el lugar donde viste a la mascota."
             )
@@ -416,20 +537,14 @@ class Activity_registro_avistamiento : AppCompatActivity() {
 
         // Confirmar publicación
 
-        AlertDialog.Builder(this)
-            .setTitle("Confirmar avistamiento")
-            .setMessage(
-                "¿Deseas publicar el avistamiento de $nombreMascota?"
-            )
-            .setNegativeButton("Cancelar", null)
-            .setPositiveButton("Publicar") { _, _ ->
-
-                publicarAvistamiento(
-                    usuarioId,
-                    descripcion
-                )
-            }
-            .show()
+        DialogosHachi.confirmar(
+            this,
+            "Confirmar avistamiento",
+            "¿Deseas publicar el avistamiento de $nombreMascota?",
+            "Publicar"
+        ) {
+            publicarAvistamiento(usuarioId, descripcion)
+        }
     }
 
     // ================= PUBLICAR AVISTAMIENTO =================
@@ -439,8 +554,11 @@ class Activity_registro_avistamiento : AppCompatActivity() {
         descripcion: String
     ) {
 
+        if (publicando) return
+        publicando = true
         btnPublicar.isEnabled = false
-
+        imgAvistamiento.isEnabled = false
+        etDescripcion.isEnabled = false
         btnPublicar.text = "Publicando..."
 
         // Comprobar nuevamente el estado del reporte
@@ -593,7 +711,7 @@ class Activity_registro_avistamiento : AppCompatActivity() {
 
                         mostrarMensaje(
                             "Error al subir fotografía",
-                            error.description
+                            "No se pudo subir la fotografía. Intenta nuevamente."
                         )
                     }
                 }
@@ -633,19 +751,11 @@ class Activity_registro_avistamiento : AppCompatActivity() {
 
                     if (!isFinishing && !isDestroyed) {
 
-                        AlertDialog.Builder(
-                            this@Activity_registro_avistamiento
-                        )
-                            .setTitle("¡Avistamiento publicado!")
-                            .setMessage(
-                                "El avistamiento de $nombreMascota se registró correctamente. Gracias por ayudar a encontrar mascotas."
-                            )
-                            .setCancelable(false)
-                            .setPositiveButton("Aceptar") { _, _ ->
-
-                                finish()
-                            }
-                            .show()
+                        DialogosHachi.exito(
+                            this@Activity_registro_avistamiento,
+                            "¡Avistamiento publicado!",
+                            "El avistamiento de $nombreMascota se registró correctamente. Gracias por ayudar a encontrar mascotas."
+                        ) { finish() }
                     }
                 }
             },
@@ -660,7 +770,7 @@ class Activity_registro_avistamiento : AppCompatActivity() {
 
                         mostrarMensaje(
                             "Error al publicar",
-                            e.message ?: "Intenta nuevamente."
+                            "No se pudo guardar el avistamiento. Intenta nuevamente."
                         )
                     }
                 }
@@ -707,6 +817,9 @@ class Activity_registro_avistamiento : AppCompatActivity() {
 
     private fun restaurarBoton() {
 
+        publicando = false
+        imgAvistamiento.isEnabled = true
+        etDescripcion.isEnabled = true
         btnPublicar.isEnabled = true
 
         btnPublicar.text = "Publicar avistamiento"
@@ -723,10 +836,6 @@ class Activity_registro_avistamiento : AppCompatActivity() {
             return
         }
 
-        AlertDialog.Builder(this)
-            .setTitle(titulo)
-            .setMessage(mensaje)
-            .setPositiveButton("Aceptar", null)
-            .show()
+        DialogosHachi.error(this, titulo, mensaje)
     }
 }
