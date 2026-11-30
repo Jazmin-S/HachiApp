@@ -7,10 +7,13 @@ import android.os.Bundle
 import android.widget.*
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.cardview.widget.CardView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.bumptech.glide.Glide
+import com.bumptech.glide.load.resource.bitmap.CircleCrop
 import com.cloudinary.android.MediaManager
 import com.cloudinary.android.callback.ErrorInfo
 import com.cloudinary.android.callback.UploadCallback
@@ -19,28 +22,31 @@ import com.example.hachiapp.BD.ReporteRepository
 import com.example.hachiapp.R
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
 
 class Activity_registro_avistamiento : AppCompatActivity() {
 
-    // Código de retorno para obtener datos desde el mapa (ubicación seleccionada)
     private val MAPS_REQUEST_CODE = 600
 
-    // Coordenadas y dirección seleccionadas en el mapa
+    // Datos de ubicación
+
     private var latitud = 0.0
     private var longitud = 0.0
     private var direccion = ""
 
-    // Datos del reporte recibido desde otra Activity
+    private var ubicacionSeleccionada = false
+
+    // Datos de la mascota seleccionada
+
     private var reporteId = ""
     private var nombreMascota = ""
 
-    // Imagen seleccionada localmente antes de subirla
+    // Fotografía del avistamiento
+
     private var imagenSeleccionada: Uri? = null
 
-    // URL final después de subir imagen a Cloudinary
-    private var urlImagenCloudinary: String = ""
+    // Componentes de la interfaz
 
-    // Vistas principales de la UI
     private lateinit var btnPerfil: ImageButton
     private lateinit var imgAvistamiento: ImageView
     private lateinit var etDescripcion: EditText
@@ -48,17 +54,21 @@ class Activity_registro_avistamiento : AppCompatActivity() {
     private lateinit var tvDireccion: TextView
     private lateinit var btnPublicar: Button
 
-    // Repositorio que maneja guardado en Firestore
+    // Repositorio
+
     private val repository = ReporteRepository()
 
-    // Selector de imagen usando Storage Access Framework (abre galería)
+    // ================= SELECCIONAR IMAGEN =================
+
     private val seleccionarImagen =
-        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        registerForActivityResult(
+            ActivityResultContracts.OpenDocument()
+        ) { uri ->
+
             if (uri != null) {
-                // Se guarda la imagen seleccionada para posterior subida
+
                 imagenSeleccionada = uri
 
-                // Previsualización inmediata en pantalla
                 imgAvistamiento.setImageURI(uri)
             }
         }
@@ -67,171 +77,532 @@ class Activity_registro_avistamiento : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         enableEdgeToEdge()
+
         setContentView(R.layout.activity_registro_avistamiento)
 
-        // Inicialización de Cloudinary (configuración global para subida de imágenes)
         CloudinaryManager.init(this)
 
-        // Ajuste de UI para no chocar con barras del sistema
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+        // Ajustar barras del sistema
+
+        ViewCompat.setOnApplyWindowInsetsListener(
+            findViewById(R.id.main)
+        ) { v, insets ->
+
+            val systemBars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars()
+            )
+
+            v.setPadding(
+                systemBars.left,
+                systemBars.top,
+                systemBars.right,
+                systemBars.bottom
+            )
+
             insets
         }
 
         initViews()
 
-        // Datos recibidos desde pantalla anterior (detalle del reporte)
-        reporteId = intent.getStringExtra("reporteId") ?: ""
-        nombreMascota = intent.getStringExtra("nombreMascota") ?: "Mascota"
+        // ================= RECIBIR MASCOTA =================
+
+        reporteId =
+            intent.getStringExtra("reporteId") ?: ""
+
+        nombreMascota =
+            intent.getStringExtra("nombreMascota") ?: ""
+
+        // Comprobar que exista un reporte asociado
+
+        if (reporteId.isBlank()) {
+
+            btnPublicar.isEnabled = false
+
+            AlertDialog.Builder(this)
+                .setTitle("Selecciona una mascota")
+                .setMessage(
+                    "Debes seleccionar una mascota reportada antes de registrar un avistamiento."
+                )
+                .setCancelable(false)
+                .setPositiveButton("Aceptar") { _, _ ->
+
+                    finish()
+                }
+                .show()
+
+            return
+        }
 
         setupListeners()
+
+        cargarFotoPerfil()
+
+        verificarReporte()
     }
 
-    // =========================
-    // INICIALIZACIÓN DE VISTAS
-    // =========================
+    // ================= INICIALIZAR VISTAS =================
+
     private fun initViews() {
-        btnPerfil = findViewById(R.id.BtnPerfil)
-        imgAvistamiento = findViewById(R.id.imgAvistamiento)
-        etDescripcion = findViewById(R.id.etDescripcionAvistamiento)
-        cardMapa = findViewById(R.id.cardMapaAvistamiento)
-        tvDireccion = findViewById(R.id.tvDireccionAvistamiento)
-        btnPublicar = findViewById(R.id.btnEnviarAvistamiento)
+
+        btnPerfil =
+            findViewById(R.id.BtnPerfil)
+
+        imgAvistamiento =
+            findViewById(R.id.imgAvistamiento)
+
+        etDescripcion =
+            findViewById(R.id.etDescripcionAvistamiento)
+
+        cardMapa =
+            findViewById(R.id.cardMapaAvistamiento)
+
+        tvDireccion =
+            findViewById(R.id.tvDireccionAvistamiento)
+
+        btnPublicar =
+            findViewById(R.id.btnEnviarAvistamiento)
     }
 
-    // =========================
-    // EVENTOS DE INTERACCIÓN
-    // =========================
+    // ================= VERIFICAR REPORTE =================
+
+    private fun verificarReporte() {
+
+        btnPublicar.isEnabled = false
+
+        FirebaseFirestore.getInstance()
+            .collection("reportes")
+            .document(reporteId)
+            .get()
+            .addOnSuccessListener { documento ->
+
+                if (isFinishing || isDestroyed) {
+                    return@addOnSuccessListener
+                }
+
+                if (!documento.exists()) {
+
+                    mostrarErrorReporte(
+                        "El reporte seleccionado ya no está disponible."
+                    )
+
+                    return@addOnSuccessListener
+                }
+
+                val estado = documento
+                    .getString("estadoMascota")
+                    ?.trim()
+                    ?.lowercase() ?: ""
+
+                if (estado != "perdido" &&
+                    estado != "visto"
+                ) {
+
+                    mostrarErrorReporte(
+                        "Esta mascota ya no admite nuevos avistamientos."
+                    )
+
+                    return@addOnSuccessListener
+                }
+
+                // Obtener el nombre directamente de Firebase
+
+                nombreMascota = documento
+                    .getString("nombreMascota")
+                    .orEmpty()
+                    .ifBlank { "Mascota sin nombre" }
+
+                etDescripcion.hint =
+                    "Describe dónde y cómo viste a $nombreMascota"
+
+                btnPublicar.isEnabled = true
+            }
+            .addOnFailureListener {
+
+                if (isFinishing || isDestroyed) {
+                    return@addOnFailureListener
+                }
+
+                AlertDialog.Builder(this)
+                    .setTitle("Error de conexión")
+                    .setMessage(
+                        "No se pudo verificar el reporte de la mascota."
+                    )
+                    .setCancelable(false)
+                    .setPositiveButton("Reintentar") { _, _ ->
+
+                        verificarReporte()
+                    }
+                    .setNegativeButton("Cancelar") { _, _ ->
+
+                        finish()
+                    }
+                    .show()
+            }
+    }
+
+    private fun mostrarErrorReporte(mensaje: String) {
+
+        btnPublicar.isEnabled = false
+
+        AlertDialog.Builder(this)
+            .setTitle("Reporte no disponible")
+            .setMessage(mensaje)
+            .setCancelable(false)
+            .setPositiveButton("Aceptar") { _, _ ->
+
+                finish()
+            }
+            .show()
+    }
+
+    // ================= EVENTOS =================
+
     private fun setupListeners() {
 
-        // Selección de imagen desde galería
+        // Seleccionar fotografía
+
         imgAvistamiento.setOnClickListener {
-            seleccionarImagen.launch(arrayOf("image/*"))
+
+            seleccionarImagen.launch(
+                arrayOf("image/*")
+            )
         }
 
-        // Apertura del mapa para seleccionar ubicación
-        cardMapa.setOnClickListener {
-            val intent = Intent(this, SeleccionarUbicacionActivity::class.java)
+        // Seleccionar ubicación
 
-            // Se envían coordenadas actuales por si el mapa las necesita como referencia
+        cardMapa.setOnClickListener {
+
+            val intent = Intent(
+                this,
+                SeleccionarUbicacionActivity::class.java
+            )
+
             intent.putExtra("latitud", latitud)
+
             intent.putExtra("longitud", longitud)
 
-            startActivityForResult(intent, MAPS_REQUEST_CODE)
+            startActivityForResult(
+                intent,
+                MAPS_REQUEST_CODE
+            )
         }
 
-        // Publicar avistamiento (flujo principal)
+        // Publicar avistamiento
+
         btnPublicar.setOnClickListener {
+
             validarYPublicarAvistamiento()
+        }
+
+        // Acceso al perfil
+
+        btnPerfil.setOnClickListener {
+
+            startActivity(
+                Intent(this, ActivityPerfil::class.java)
+            )
         }
     }
 
-    // Resultado del mapa con ubicación seleccionada
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
+    // ================= RECIBIR UBICACIÓN =================
 
-        if (requestCode == MAPS_REQUEST_CODE && resultCode == RESULT_OK && data != null) {
+    override fun onActivityResult(
+        requestCode: Int,
+        resultCode: Int,
+        data: Intent?
+    ) {
 
-            latitud = data.getDoubleExtra("latitud", 0.0)
-            longitud = data.getDoubleExtra("longitud", 0.0)
-            direccion = data.getStringExtra("direccion") ?: ""
+        super.onActivityResult(
+            requestCode,
+            resultCode,
+            data
+        )
 
-            // Se muestra dirección si existe, si no solo estado genérico
-            tvDireccion.text = if (direccion.isNotEmpty()) direccion else "Ubicación fijada"
+        if (requestCode == MAPS_REQUEST_CODE &&
+            resultCode == RESULT_OK &&
+            data != null
+        ) {
+
+            if (!data.hasExtra("latitud") ||
+                !data.hasExtra("longitud")
+            ) {
+                return
+            }
+
+            latitud =
+                data.getDoubleExtra("latitud", 0.0)
+
+            longitud =
+                data.getDoubleExtra("longitud", 0.0)
+
+            direccion =
+                data.getStringExtra("direccion") ?: ""
+
+            ubicacionSeleccionada =
+                latitud in -90.0..90.0 &&
+                        longitud in -180.0..180.0
+
+            tvDireccion.text =
+                if (direccion.isNotBlank()) {
+
+                    direccion
+
+                } else {
+
+                    "Ubicación seleccionada"
+                }
 
             tvDireccion.setTextColor(Color.BLACK)
         }
     }
 
-    // =========================
-    // VALIDACIÓN PRINCIPAL
-    // =========================
+    // ================= VALIDACIONES =================
+
     private fun validarYPublicarAvistamiento() {
 
-        val description = etDescripcion.text.toString().trim()
+        val descripcion =
+            etDescripcion.text.toString().trim()
 
-        // Usuario actual autenticado (necesario para asociar el avistamiento)
-        val usuarioId = FirebaseAuth.getInstance().currentUser?.uid ?: ""
+        val usuarioId =
+            FirebaseAuth.getInstance().currentUser?.uid
 
-        // Validación de descripción obligatoria
-        if (description.isEmpty()) {
-            etDescripcion.error = "Agrega una descripción"
+        // Validar sesión
+
+        if (usuarioId.isNullOrBlank()) {
+
+            mostrarMensaje(
+                "Sesión requerida",
+                "Debes iniciar sesión para registrar un avistamiento."
+            )
+
             return
         }
 
-        // Validación de ubicación obligatoria
-        if (latitud == 0.0 || longitud == 0.0) {
-            Toast.makeText(this, "Selecciona ubicación en el mapa", Toast.LENGTH_LONG).show()
+        // Validar reporte asociado
+
+        if (reporteId.isBlank()) {
+
+            mostrarMensaje(
+                "Mascota no seleccionada",
+                "Selecciona una mascota antes de continuar."
+            )
+
             return
         }
 
-        // Bloquea botón para evitar publicaciones duplicadas
-        btnPublicar.isEnabled = false
-        Toast.makeText(this, "Publicando...", Toast.LENGTH_SHORT).show()
+        // Validar descripción
 
-        // Si hay imagen, primero se sube a Cloudinary antes de guardar en Firebase
-        if (imagenSeleccionada != null) {
-            subirImagenYGuardar(usuarioId, description)
-        } else {
-            // Si no hay imagen, se guarda directamente en Firestore
-            guardarEnFirebase(usuarioId, nombreMascota, description, "")
+        if (descripcion.isBlank()) {
+
+            etDescripcion.error =
+                "Agrega una descripción del avistamiento"
+
+            etDescripcion.requestFocus()
+
+            return
         }
+
+        // Validar ubicación
+
+        if (!ubicacionSeleccionada) {
+
+            mostrarMensaje(
+                "Ubicación requerida",
+                "Selecciona en el mapa el lugar donde viste a la mascota."
+            )
+
+            return
+        }
+
+        // Confirmar publicación
+
+        AlertDialog.Builder(this)
+            .setTitle("Confirmar avistamiento")
+            .setMessage(
+                "¿Deseas publicar el avistamiento de $nombreMascota?"
+            )
+            .setNegativeButton("Cancelar", null)
+            .setPositiveButton("Publicar") { _, _ ->
+
+                publicarAvistamiento(
+                    usuarioId,
+                    descripcion
+                )
+            }
+            .show()
     }
 
-    // =========================
-    // SUBIDA A CLOUDINARY
-    // =========================
-    private fun subirImagenYGuardar(uid: String, description: String) {
+    // ================= PUBLICAR AVISTAMIENTO =================
 
-        val publicId = "avistamiento_${System.currentTimeMillis()}"
+    private fun publicarAvistamiento(
+        usuarioId: String,
+        descripcion: String
+    ) {
+
+        btnPublicar.isEnabled = false
+
+        btnPublicar.text = "Publicando..."
+
+        // Comprobar nuevamente el estado del reporte
+
+        FirebaseFirestore.getInstance()
+            .collection("reportes")
+            .document(reporteId)
+            .get()
+            .addOnSuccessListener { documento ->
+
+                if (isFinishing || isDestroyed) {
+                    return@addOnSuccessListener
+                }
+
+                val estado = documento
+                    .getString("estadoMascota")
+                    ?.trim()
+                    ?.lowercase()
+
+                if (!documento.exists() ||
+                    (estado != "perdido" && estado != "visto")
+                ) {
+
+                    mostrarErrorReporte(
+                        "El reporte ya no admite avistamientos."
+                    )
+
+                    return@addOnSuccessListener
+                }
+
+                // Subir imagen si el usuario seleccionó una
+
+                if (imagenSeleccionada != null) {
+
+                    subirImagenYGuardar(
+                        usuarioId,
+                        descripcion
+                    )
+
+                } else {
+
+                    guardarEnFirebase(
+                        usuarioId,
+                        nombreMascota,
+                        descripcion,
+                        ""
+                    )
+                }
+            }
+            .addOnFailureListener {
+
+                if (!isFinishing && !isDestroyed) {
+
+                    restaurarBoton()
+
+                    mostrarMensaje(
+                        "Error de conexión",
+                        "No se pudo verificar el reporte. Intenta nuevamente."
+                    )
+                }
+            }
+    }
+
+    // ================= CLOUDINARY =================
+
+    private fun subirImagenYGuardar(
+        uid: String,
+        descripcion: String
+    ) {
+
+        val imagen = imagenSeleccionada
+
+        if (imagen == null) {
+
+            guardarEnFirebase(
+                uid,
+                nombreMascota,
+                descripcion,
+                ""
+            )
+
+            return
+        }
+
+        val publicId =
+            "avistamiento_${System.currentTimeMillis()}"
 
         MediaManager.get()
-            .upload(imagenSeleccionada!!)
+            .upload(imagen)
             .unsigned("hachiapp")
             .option("folder", "hachi_avistamientos")
             .option("public_id", publicId)
-
             .callback(object : UploadCallback {
 
-                override fun onStart(requestId: String) {}
+                override fun onStart(
+                    requestId: String
+                ) {}
 
-                override fun onProgress(requestId: String, bytes: Long, totalBytes: Long) {}
+                override fun onProgress(
+                    requestId: String,
+                    bytes: Long,
+                    totalBytes: Long
+                ) {}
 
-                override fun onReschedule(requestId: String, error: ErrorInfo) {}
+                override fun onReschedule(
+                    requestId: String,
+                    error: ErrorInfo
+                ) {}
 
                 override fun onSuccess(
                     requestId: String,
                     resultData: MutableMap<Any?, Any?>
                 ) {
-                    // URL final de la imagen subida a Cloudinary
-                    val url = resultData["secure_url"]?.toString() ?: ""
-                    urlImagenCloudinary = url
 
-                    // Una vez subida la imagen, se guarda el reporte en Firebase
-                    guardarEnFirebase(uid, nombreMascota, description, url)
+                    val url = resultData["secure_url"]
+                        ?.toString()
+                        .orEmpty()
+
+                    if (url.isBlank()) {
+
+                        runOnUiThread {
+
+                            restaurarBoton()
+
+                            mostrarMensaje(
+                                "Error de imagen",
+                                "No se pudo obtener la URL de la fotografía."
+                            )
+                        }
+
+                        return
+                    }
+
+                    guardarEnFirebase(
+                        uid,
+                        nombreMascota,
+                        descripcion,
+                        url
+                    )
                 }
 
-                override fun onError(requestId: String, error: ErrorInfo) {
+                override fun onError(
+                    requestId: String,
+                    error: ErrorInfo
+                ) {
 
-                    // Reactiva botón si falla la subida
                     runOnUiThread {
-                        btnPublicar.isEnabled = true
 
-                        Toast.makeText(
-                            this@Activity_registro_avistamiento,
-                            "Error al subir imagen: ${error.description}",
-                            Toast.LENGTH_LONG
-                        ).show()
+                        restaurarBoton()
+
+                        mostrarMensaje(
+                            "Error al subir fotografía",
+                            error.description
+                        )
                     }
                 }
             })
             .dispatch()
     }
 
-    // =========================
-    // GUARDADO EN FIREBASE
-    // =========================
+    // ================= GUARDAR EN FIREBASE =================
+
     private fun guardarEnFirebase(
         uid: String,
         tipo: String,
@@ -239,8 +610,8 @@ class Activity_registro_avistamiento : AppCompatActivity() {
         urlFoto: String
     ) {
 
-        // Estructura del documento que se guardará en Firestore
         val avistamientoMap = hashMapOf<String, Any>(
+
             "reporteId" to reporteId,
             "usuarioId" to uid,
             "tipoMascota" to tipo,
@@ -252,33 +623,110 @@ class Activity_registro_avistamiento : AppCompatActivity() {
             "fechaAvistamiento" to Timestamp.now()
         )
 
-        // Inserción en base de datos mediante repositorio
         repository.guardarAvistamiento(
+
             avistamientoMap,
 
             onSuccess = {
-                runOnUiThread {
-                    Toast.makeText(
-                        this,
-                        "¡Avistamiento publicado con éxito!",
-                        Toast.LENGTH_SHORT
-                    ).show()
 
-                    finish() // Cierra pantalla al completar
+                runOnUiThread {
+
+                    if (!isFinishing && !isDestroyed) {
+
+                        AlertDialog.Builder(
+                            this@Activity_registro_avistamiento
+                        )
+                            .setTitle("¡Avistamiento publicado!")
+                            .setMessage(
+                                "El avistamiento de $nombreMascota se registró correctamente. Gracias por ayudar a encontrar mascotas."
+                            )
+                            .setCancelable(false)
+                            .setPositiveButton("Aceptar") { _, _ ->
+
+                                finish()
+                            }
+                            .show()
+                    }
                 }
             },
 
             onError = { e ->
-                runOnUiThread {
-                    Toast.makeText(
-                        this,
-                        "Error en Firestore: ${e.message}",
-                        Toast.LENGTH_LONG
-                    ).show()
 
-                    btnPublicar.isEnabled = true
+                runOnUiThread {
+
+                    if (!isFinishing && !isDestroyed) {
+
+                        restaurarBoton()
+
+                        mostrarMensaje(
+                            "Error al publicar",
+                            e.message ?: "Intenta nuevamente."
+                        )
+                    }
                 }
             }
         )
+    }
+
+    // ================= FOTO DE PERFIL =================
+
+    private fun cargarFotoPerfil() {
+
+        val usuario =
+            FirebaseAuth.getInstance().currentUser
+
+        if (usuario != null) {
+
+            FirebaseFirestore.getInstance()
+                .collection("usuarios")
+                .document(usuario.uid)
+                .get()
+                .addOnSuccessListener { doc ->
+
+                    if (isFinishing || isDestroyed) {
+                        return@addOnSuccessListener
+                    }
+
+                    val fotoPerfil =
+                        doc.getString("fotoPerfil")
+
+                    if (!fotoPerfil.isNullOrBlank()) {
+
+                        Glide.with(this)
+                            .load(fotoPerfil)
+                            .transform(CircleCrop())
+                            .placeholder(R.drawable.perfil)
+                            .error(R.drawable.perfil)
+                            .into(btnPerfil)
+                    }
+                }
+        }
+    }
+
+    // ================= RESTAURAR BOTÓN =================
+
+    private fun restaurarBoton() {
+
+        btnPublicar.isEnabled = true
+
+        btnPublicar.text = "Publicar avistamiento"
+    }
+
+    // ================= MOSTRAR MENSAJES =================
+
+    private fun mostrarMensaje(
+        titulo: String,
+        mensaje: String
+    ) {
+
+        if (isFinishing || isDestroyed) {
+            return
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle(titulo)
+            .setMessage(mensaje)
+            .setPositiveButton("Aceptar", null)
+            .show()
     }
 }

@@ -1,73 +1,135 @@
 <?xml version="1.0" encoding="utf-8"?>
-
 <androidx.cardview.widget.CardView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="170dp"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_margin="8dp"
-    app:cardCornerRadius="20dp"
-    app:cardElevation="8dp"
+    android:layout_margin="3dp"
+    app:cardCornerRadius="10dp"
+    app:cardElevation="3dp"
     app:cardBackgroundColor="#FFFFFF">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:gravity="center_horizontal"
-        android:padding="10dp">
+        android:orientation="vertical">
 
-        <ImageView
-            android:id="@+id/imgMascota"
-            android:layout_width="120dp"
-            android:layout_height="120dp"
-            android:scaleType="centerCrop"
-            android:src="@drawable/images"/>
+        <!-- FOTO DE LA MASCOTA -->
 
-        <TextView
-            android:id="@+id/txtNombre"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="Taquito"
-            android:textColor="#000000"
-            android:textSize="24sp"
-            android:textStyle="bold"/>
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
 
-        <TextView
-            android:id="@+id/txtFecha"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Hace 15 minutos"
-            android:textColor="#555555"
-            android:textSize="14sp"/>
+            <ImageView
+                android:id="@+id/imgMascota"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:scaleType="centerCrop"
+                android:src="@drawable/images"
+                android:contentDescription="Fotografía de la mascota"
+                app:layout_constraintDimensionRatio="1:1"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintEnd_toEndOf="parent" />
 
-        <TextView
-            android:id="@+id/txtTipo"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:text="Perdido"
-            android:textColor="#C62828"
-            android:textSize="18sp"
-            android:textStyle="bold"/>
+        </androidx.constraintlayout.widget.ConstraintLayout>
 
-        <TextView
-            android:id="@+id/txtVistas"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="👁 900"
-            android:textSize="16sp"/>
+        <!-- INFORMACIÓN DE LA MASCOTA -->
 
-        <Button
-            android:id="@+id/btnDetalle"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="Ver detalles"
-            android:textStyle="bold"
-            android:backgroundTint="#E49A4A"/>
+            android:orientation="vertical"
+            android:padding="5dp">
+
+            <!-- NOMBRE -->
+
+            <TextView
+                android:id="@+id/txtNombre"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="#2D1A00"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:maxLines="1"
+                android:ellipsize="end"
+                tools:text="Taquito" />
+
+            <!-- FECHA -->
+
+            <TextView
+                android:id="@+id/txtFecha"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:textColor="#666666"
+                android:textSize="11sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                tools:text="27/11/2026" />
+
+            <!-- ESTADO DE LA MASCOTA -->
+
+            <TextView
+                android:id="@+id/txtTipo"
+                android:layout_width="match_parent"
+                android:layout_height="28dp"
+                android:layout_marginTop="5dp"
+                android:gravity="center"
+                android:textColor="#C62828"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:background="#FBE7E7"
+                tools:text="Perdido" />
+
+            <!-- VISTAS -->
+
+            <TextView
+                android:id="@+id/txtVistas"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                android:textSize="11sp" />
+
+            <!-- BOTÓN VER DETALLES -->
+
+            <Button
+                android:id="@+id/btnDetalle"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="4dp"
+                android:backgroundTint="#EDD5B6"
+                android:text="Ver detalles"
+                android:textAllCaps="false"
+                android:textColor="#70451F"
+                android:textStyle="bold"
+                android:textSize="11sp"
+                android:minWidth="0dp"
+                android:padding="2dp"
+                android:insetTop="3dp"
+                android:insetBottom="3dp" />
+
+            <!-- BOTÓN REGISTRAR AVISTAMIENTO -->
+
+            <Button
+                android:id="@+id/btnRegistrarAvistamiento"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:layout_marginTop="2dp"
+                android:backgroundTint="#387A70"
+                android:text="Registrar\navistamiento"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:gravity="center"
+                android:minWidth="0dp"
+                android:padding="2dp"
+                android:insetTop="3dp"
+                android:insetBottom="3dp" />
+
+        </LinearLayout>
 
     </LinearLayout>
 

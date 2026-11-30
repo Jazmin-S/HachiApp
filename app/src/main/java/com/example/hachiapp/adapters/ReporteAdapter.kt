@@ -1,78 +1,224 @@
 package com.example.hachiapp.adapters
 
+import android.content.Intent
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.TextView
+import android.widget.Toast
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
+import com.example.hachiapp.Activity.Activity_registro_avistamiento
 import com.example.hachiapp.R
 import com.example.hachiapp.models.Reporte
 
 class ReporteAdapter(
-    private val lista: List<Reporte>,  // Lista de reportes a mostrar
-    private val onDetalleClick: (Reporte) -> Unit = {}  // Callback al hacer clic en detalle
+    private val lista: List<Reporte>,
+    private val onDetalleClick: (Reporte) -> Unit = {}
 ) : RecyclerView.Adapter<ReporteAdapter.ReporteViewHolder>() {
 
-    // ViewHolder que guarda las vistas de cada elemento
-    class ReporteViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-        val imgMascota : ImageView = itemView.findViewById(R.id.imgMascota)
-        val txtNombre  : TextView  = itemView.findViewById(R.id.txtNombre)
-        val txtFecha   : TextView  = itemView.findViewById(R.id.txtFecha)
-        val txtTipo    : TextView  = itemView.findViewById(R.id.txtTipo)
-        val txtVistas  : TextView  = itemView.findViewById(R.id.txtVistas)
-        val btnDetalle : Button    = itemView.findViewById(R.id.btnDetalle)
+    // ================= VISTAS DE LA TARJETA =================
+
+    class ReporteViewHolder(itemView: View) :
+        RecyclerView.ViewHolder(itemView) {
+
+        val imgMascota: ImageView =
+            itemView.findViewById(R.id.imgMascota)
+
+        val txtNombre: TextView =
+            itemView.findViewById(R.id.txtNombre)
+
+        val txtFecha: TextView =
+            itemView.findViewById(R.id.txtFecha)
+
+        val txtTipo: TextView =
+            itemView.findViewById(R.id.txtTipo)
+
+        val txtVistas: TextView =
+            itemView.findViewById(R.id.txtVistas)
+
+        val btnDetalle: Button =
+            itemView.findViewById(R.id.btnDetalle)
+
+        val btnRegistrarAvistamiento: Button =
+            itemView.findViewById(R.id.btnRegistrarAvistamiento)
     }
 
-    // Infla el layout XML y crea el ViewHolder
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ReporteViewHolder {
+    // ================= CREAR TARJETA =================
+
+    override fun onCreateViewHolder(
+        parent: ViewGroup,
+        viewType: Int
+    ): ReporteViewHolder {
+
         val view = LayoutInflater.from(parent.context)
             .inflate(R.layout.item_reporte, parent, false)
+
         return ReporteViewHolder(view)
     }
 
-    // Asigna los datos a las vistas en la posición indicada
-    override fun onBindViewHolder(holder: ReporteViewHolder, position: Int) {
+    // ================= MOSTRAR INFORMACIÓN =================
+
+    override fun onBindViewHolder(
+        holder: ReporteViewHolder,
+        position: Int
+    ) {
+
         val reporte = lista[position]
 
-        // Asigna el nombre de la mascota
-        holder.txtNombre.text = reporte.nombreMascota
+        val contexto = holder.itemView.context
 
-        // Asigna la fecha de extravío
+        // Nombre de la mascota
+        holder.txtNombre.text =
+            reporte.nombreMascota.ifBlank { "Sin nombre" }
+
+        // Fecha del reporte
         holder.txtFecha.text = reporte.fechaExtravio
 
-        // Asigna el estado de la mascota
+        // Estado de la mascota
         holder.txtTipo.text = reporte.estadoMascota
 
-        // Cambia el color del texto según el estado
-        when (reporte.estadoMascota.lowercase()) {
-            "perdido" -> holder.txtTipo.setTextColor(Color.parseColor("#C62828"))// Rojo
-            "visto"   -> holder.txtTipo.setTextColor(Color.parseColor("#4527A0"))// Morado
-            "encontrado" -> holder.txtTipo.setTextColor(Color.parseColor("#2E7D32"))// Verde
-            else      -> holder.txtTipo.setTextColor(Color.parseColor("#333333"))// Gris oscuro
+        // Ocultar contador de vistas
+        holder.txtVistas.visibility = View.GONE
+
+        // ================= COLORES DEL ESTADO =================
+
+        val estado = reporte.estadoMascota.trim().lowercase()
+
+        val colorFondo: String
+        val colorTexto: String
+
+        when (estado) {
+
+            "perdido" -> {
+
+                colorFondo = "#FBE7E7"
+                colorTexto = "#C62828"
+            }
+
+            "visto" -> {
+
+                colorFondo = "#FFF0D1"
+                colorTexto = "#A35D00"
+            }
+
+            "encontrado", "en resguardo" -> {
+
+                colorFondo = "#E4F3E5"
+                colorTexto = "#2E7D32"
+            }
+
+            else -> {
+
+                colorFondo = "#EEEEEE"
+                colorTexto = "#555555"
+            }
         }
 
-        // Asigna texto fijo de vistas (hardcodeado)
-        holder.txtVistas.text = "👁 200"
+        // Fondo redondeado del estado
 
-        // Carga la primera imagen de la lista usando Glide
-        if (reporte.imagenesUrl.isNotEmpty()) {
-            Glide.with(holder.itemView.context)
-                .load(reporte.imagenesUrl[0])   // URL de la primera imagen
-                .placeholder(R.drawable.images)   // Imagen mientras carga
-                .into(holder.imgMascota)
-        } else {
-            holder.imgMascota.setImageResource(R.drawable.images) // Imagen por defecto
-        }
+        val fondoEstado = GradientDrawable()
 
-        // Asigna acción al botón de detalle
+        fondoEstado.setColor(
+            Color.parseColor(colorFondo)
+        )
+
+        fondoEstado.cornerRadius =
+            6f * contexto.resources.displayMetrics.density
+
+        holder.txtTipo.background = fondoEstado
+
+        holder.txtTipo.setTextColor(
+            Color.parseColor(colorTexto)
+        )
+
+        // ================= IMAGEN DE LA MASCOTA =================
+
+        val imagenUrl = reporte.imagenesUrl.firstOrNull()
+
+        Glide.with(holder.itemView)
+            .load(imagenUrl)
+            .placeholder(R.drawable.images)
+            .error(R.drawable.images)
+            .fallback(R.drawable.images)
+            .centerCrop()
+            .into(holder.imgMascota)
+
+        // ================= VER DETALLES =================
+
         holder.btnDetalle.setOnClickListener {
+
             onDetalleClick(reporte)
         }
+
+        // También permite abrir detalles
+        // al tocar la fotografía.
+
+        holder.imgMascota.setOnClickListener {
+
+            onDetalleClick(reporte)
+        }
+
+        // ================= REGISTRAR AVISTAMIENTO =================
+
+        val permiteAvistamiento =
+            estado == "perdido" || estado == "visto"
+
+        // Mostrar el botón únicamente cuando
+        // la mascota está perdida o ha sido vista.
+
+        holder.btnRegistrarAvistamiento.visibility =
+            if (permiteAvistamiento) {
+                View.VISIBLE
+            } else {
+                View.INVISIBLE
+            }
+
+        holder.btnRegistrarAvistamiento.isEnabled =
+            permiteAvistamiento
+
+        holder.btnRegistrarAvistamiento.setOnClickListener {
+
+            if (reporte.id.isBlank()) {
+
+                Toast.makeText(
+                    contexto,
+                    "No se pudo identificar el reporte",
+                    Toast.LENGTH_SHORT
+                ).show()
+
+                return@setOnClickListener
+            }
+
+            val intent = Intent(
+                contexto,
+                Activity_registro_avistamiento::class.java
+            )
+
+            // Enviar los datos de la mascota seleccionada
+
+            intent.putExtra(
+                "reporteId",
+                reporte.id
+            )
+
+            intent.putExtra(
+                "nombreMascota",
+                reporte.nombreMascota
+            )
+
+            contexto.startActivity(intent)
+        }
     }
-    // Devuelve la cantidad total de elementos
-    override fun getItemCount(): Int = lista.size
+
+    // ================= TOTAL DE REPORTES =================
+
+    override fun getItemCount(): Int {
+
+        return lista.size
+    }
 }

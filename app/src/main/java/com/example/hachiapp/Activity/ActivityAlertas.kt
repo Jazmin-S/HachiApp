@@ -3,8 +3,8 @@ package com.example.hachiapp.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.widget.ImageButton
-import android.widget.LinearLayout
 import android.widget.TextView
+import android.util.Log
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -16,47 +16,57 @@ import com.bumptech.glide.load.resource.bitmap.CircleCrop
 import com.example.hachiapp.Adapter.AlertaAdapter
 import com.example.hachiapp.Model.Alerta
 import com.example.hachiapp.R
+import com.example.hachiapp.models.Reporte
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
-import android.util.Log
-import com.example.hachiapp.models.Reporte
 import com.google.firebase.firestore.Query
 
 class ActivityAlertas : AppCompatActivity() {
 
     private lateinit var recyclerAlertas: RecyclerView
     private lateinit var adapter: AlertaAdapter
+
     private val listaAlertas = mutableListOf<Alerta>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         enableEdgeToEdge()
+
         setContentView(R.layout.activity_alertas)
 
-        // Marca visualmente la sección actual en el menú inferior
-        marcarMenuActivo("alertas")
+        // ================= NUEVO MENÚ INFERIOR =================
 
-        // Ajuste de padding para evitar superposición con system bars
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+        MenuInferior.configurar(this, "alertas")
+
+        // ================= AJUSTE DE PANTALLA =================
+
+        ViewCompat.setOnApplyWindowInsetsListener(
+            findViewById(R.id.main)
+        ) { v, insets ->
+
+            val systemBars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars()
+            )
+
             v.setPadding(
                 systemBars.left,
                 systemBars.top,
                 systemBars.right,
                 systemBars.bottom
             )
+
             insets
         }
 
-        // ================= RECYCLER =================
+        // ================= RECYCLER VIEW =================
 
         recyclerAlertas = findViewById(R.id.recyclerAlertas)
 
-        // Adaptador que maneja click en cada alerta (flujo de navegación dinámico)
-        adapter = AlertaAdapter(listaAlertas) addOnSuccessListener@{ alerta ->
+        adapter = AlertaAdapter(listaAlertas) alertaClick@{ alerta ->
 
-            // Si la alerta es de tipo "reporte", abre detalle de mascota perdida
+            // ================= ALERTA DE REPORTE =================
+
             if (alerta.tipo == "reporte") {
 
                 FirebaseFirestore.getInstance()
@@ -65,14 +75,19 @@ class ActivityAlertas : AppCompatActivity() {
                     .get()
                     .addOnSuccessListener { doc ->
 
-                        if (!doc.exists()) return@addOnSuccessListener
+                        if (!doc.exists()) {
+                            return@addOnSuccessListener
+                        }
 
                         val reporte = doc.toObject(Reporte::class.java)
                             ?: return@addOnSuccessListener
 
-                        // Navegación a detalle del reporte con todos los datos necesarios
-                        val intent = Intent(this, ActivityVolante::class.java)
+                        val intent = Intent(
+                            this,
+                            ActivityVolante::class.java
+                        )
 
+                        intent.putExtra("reporteId", doc.id)
                         intent.putExtra("nombreMascota", reporte.nombreMascota)
                         intent.putExtra("razaMascota", reporte.razaMascota)
                         intent.putExtra("edadMascota", reporte.edadMascota)
@@ -84,38 +99,75 @@ class ActivityAlertas : AppCompatActivity() {
                         intent.putExtra("latitud", reporte.latitud)
                         intent.putExtra("longitud", reporte.longitud)
                         intent.putExtra("direccion", reporte.direccion)
+                        intent.putExtra("usuarioId", reporte.usuarioId)
+                        intent.putExtra("recompensa", reporte.recompensa)
 
-                        // Imagen principal del reporte (si existe)
+                        // Imagen principal del reporte
                         if (reporte.imagenesUrl.isNotEmpty()) {
-                            intent.putExtra("imagenUrl", reporte.imagenesUrl[0])
+
+                            intent.putExtra(
+                                "imagenUrl",
+                                reporte.imagenesUrl[0]
+                            )
                         }
 
                         startActivity(intent)
                     }
 
+                // ================= ALERTA DE AVISTAMIENTO =================
+
             } else if (alerta.tipo == "avistamiento") {
 
                 val avistamientoId = alerta.avistamientoId
-                if (avistamientoId.isNullOrEmpty()) return@addOnSuccessListener
 
-                // Consulta del avistamiento en Firestore
+                if (avistamientoId.isNullOrEmpty()) {
+                    return@alertaClick
+                }
+
                 FirebaseFirestore.getInstance()
                     .collection("avistamientos")
                     .document(avistamientoId)
                     .get()
                     .addOnSuccessListener { doc ->
 
-                        if (!doc.exists()) return@addOnSuccessListener
+                        if (!doc.exists()) {
+                            return@addOnSuccessListener
+                        }
 
-                        // Navegación a detalle de avistamiento
-                        val intent = Intent(this, ActivityDetalleAvistamiento::class.java)
+                        val intent = Intent(
+                            this,
+                            ActivityDetalleAvistamiento::class.java
+                        )
 
-                        intent.putExtra("descripcion", doc.getString("descripcion"))
-                        intent.putExtra("direccion", doc.getString("direccion"))
-                        intent.putExtra("tipoMascota", doc.getString("tipoMascota"))
-                        intent.putExtra("imagenUrl", doc.getString("imagenUrl"))
-                        intent.putExtra("latitud", doc.getDouble("latitud") ?: 0.0)
-                        intent.putExtra("longitud", doc.getDouble("longitud") ?: 0.0)
+                        intent.putExtra(
+                            "descripcion",
+                            doc.getString("descripcion")
+                        )
+
+                        intent.putExtra(
+                            "direccion",
+                            doc.getString("direccion")
+                        )
+
+                        intent.putExtra(
+                            "tipoMascota",
+                            doc.getString("tipoMascota")
+                        )
+
+                        intent.putExtra(
+                            "imagenUrl",
+                            doc.getString("imagenUrl")
+                        )
+
+                        intent.putExtra(
+                            "latitud",
+                            doc.getDouble("latitud") ?: 0.0
+                        )
+
+                        intent.putExtra(
+                            "longitud",
+                            doc.getDouble("longitud") ?: 0.0
+                        )
 
                         startActivity(intent)
                     }
@@ -123,49 +175,34 @@ class ActivityAlertas : AppCompatActivity() {
         }
 
         recyclerAlertas.layoutManager = LinearLayoutManager(this)
+
         recyclerAlertas.adapter = adapter
 
-        // Carga en tiempo real de alertas desde Firestore
+        // Cargar alertas desde Firebase
         cargarAlertas()
 
         // ================= PESTAÑAS =================
 
         findViewById<TextView>(R.id.Mensajes).setOnClickListener {
-            startActivity(Intent(this, ActivityMensajes::class.java))
-            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
-        }
 
-        // ================= NAVBAR =================
-        // Navegación simple entre pantallas principales de la app
+            startActivity(
+                Intent(this, ActivityMensajes::class.java)
+            )
 
-        findViewById<LinearLayout>(R.id.BtnInicio).setOnClickListener {
-            startActivity(Intent(this, ActivityInicio::class.java))
-            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
-        }
-
-        findViewById<LinearLayout>(R.id.BtnMapa).setOnClickListener {
-            startActivity(Intent(this, ActivityMapa::class.java))
-            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
-        }
-
-        findViewById<LinearLayout>(R.id.BtnHistorial).setOnClickListener {
-            startActivity(Intent(this, ActivityHistorial::class.java))
-            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
-        }
-
-        findViewById<LinearLayout>(R.id.BtnReporte).setOnClickListener {
-            startActivity(Intent(this, ActivityRegistroReporte::class.java))
-            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+            overridePendingTransition(
+                android.R.anim.fade_in,
+                android.R.anim.fade_out
+            )
         }
 
         // ================= FOTO DE PERFIL =================
 
         val btnPerfil = findViewById<ImageButton>(R.id.BtnPerfil)
+
         val usuario = FirebaseAuth.getInstance().currentUser
 
         if (usuario != null) {
 
-            // Obtiene foto de perfil desde Firestore
             FirebaseFirestore.getInstance()
                 .collection("usuarios")
                 .document(usuario.uid)
@@ -176,7 +213,6 @@ class ActivityAlertas : AppCompatActivity() {
 
                     if (!fotoPerfil.isNullOrEmpty()) {
 
-                        // Carga imagen circular usando Glide
                         Glide.with(this)
                             .load(fotoPerfil)
                             .transform(CircleCrop())
@@ -187,14 +223,22 @@ class ActivityAlertas : AppCompatActivity() {
                 }
         }
 
-        // Acceso a perfil del usuario
+        // Acceso al perfil
         btnPerfil.setOnClickListener {
-            startActivity(Intent(this, ActivityPerfil::class.java))
-            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+
+            startActivity(
+                Intent(this, ActivityPerfil::class.java)
+            )
+
+            overridePendingTransition(
+                android.R.anim.fade_in,
+                android.R.anim.fade_out
+            )
         }
     }
 
     // ================= ALERTAS EN TIEMPO REAL =================
+
     private fun cargarAlertas() {
 
         FirebaseFirestore.getInstance()
@@ -203,56 +247,40 @@ class ActivityAlertas : AppCompatActivity() {
             .addSnapshotListener { value, error ->
 
                 if (error != null) {
+
                     error.printStackTrace()
+
                     return@addSnapshotListener
                 }
 
                 listaAlertas.clear()
 
-                Log.d("ALERTAS", "Documentos encontrados: ${value?.size()}")
+                Log.d(
+                    "ALERTAS",
+                    "Documentos encontrados: ${value?.size()}"
+                )
 
                 value?.documents?.forEach { document ->
 
                     val alerta = document.toObject(Alerta::class.java)
 
                     if (alerta != null) {
-                        Log.d("ALERTAS", "${alerta.titulo} - ${alerta.descripcion}")
+
+                        Log.d(
+                            "ALERTAS",
+                            "${alerta.titulo} - ${alerta.descripcion}"
+                        )
+
                         listaAlertas.add(alerta)
                     }
                 }
 
-                Log.d("ALERTAS", "Alertas cargadas: ${listaAlertas.size}")
+                Log.d(
+                    "ALERTAS",
+                    "Alertas cargadas: ${listaAlertas.size}"
+                )
 
                 adapter.notifyDataSetChanged()
             }
-    }
-
-    // ================= MENÚ ACTIVO =================
-    private fun marcarMenuActivo(seccion: String) {
-
-        val inicio = findViewById<LinearLayout>(R.id.BtnInicio)
-        val mapa = findViewById<LinearLayout>(R.id.BtnMapa)
-        val alertas = findViewById<LinearLayout>(R.id.BtnAlertas)
-        val historial = findViewById<LinearLayout>(R.id.BtnHistorial)
-        val reporte = findViewById<LinearLayout>(R.id.BtnReporte)
-
-        val normalColor = getColor(android.R.color.transparent)
-        val activoColor = getColor(R.color.menu_activo)
-
-        // Resetea todos los estados del menú
-        inicio.setBackgroundColor(normalColor)
-        mapa.setBackgroundColor(normalColor)
-        alertas.setBackgroundColor(normalColor)
-        historial.setBackgroundColor(normalColor)
-        reporte.setBackgroundColor(normalColor)
-
-        // Activa solo la sección actual
-        when (seccion) {
-            "inicio" -> inicio.setBackgroundColor(activoColor)
-            "mapa" -> mapa.setBackgroundColor(activoColor)
-            "alertas" -> alertas.setBackgroundColor(activoColor)
-            "historial" -> historial.setBackgroundColor(activoColor)
-            "reporte" -> reporte.setBackgroundColor(activoColor)
-        }
     }
 }

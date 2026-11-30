@@ -6,7 +6,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.widget.ImageButton
-import android.widget.LinearLayout
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -30,10 +29,10 @@ class ActivityMapa : AppCompatActivity(), OnMapReadyCallback {
 
     private lateinit var mMap: GoogleMap
 
-    // Constante para permiso de ubicación
+    // Permiso de ubicación
     private val LOCATION_PERMISSION_REQUEST = 1
 
-    // Firestore (base de datos principal del proyecto)
+    // Base de datos
     private val db = FirebaseFirestore.getInstance()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -41,27 +40,9 @@ class ActivityMapa : AppCompatActivity(), OnMapReadyCallback {
 
         setContentView(R.layout.activity_mapa)
 
-        // Marca visual del menú activo
-        marcarMenuActivo("mapa")
+        // ================= NUEVO MENÚ INFERIOR =================
 
-        // ================= NAVBAR =================
-        // Navegación entre pantallas principales
-
-        findViewById<LinearLayout>(R.id.BtnInicio).setOnClickListener {
-            startActivity(Intent(this, ActivityInicio::class.java))
-        }
-
-        findViewById<LinearLayout>(R.id.BtnAlertas).setOnClickListener {
-            startActivity(Intent(this, ActivityAlertas::class.java))
-        }
-
-        findViewById<LinearLayout>(R.id.BtnHistorial).setOnClickListener {
-            startActivity(Intent(this, ActivityHistorial::class.java))
-        }
-
-        findViewById<LinearLayout>(R.id.btnReporte).setOnClickListener {
-            startActivity(Intent(this, ActivityRegistroReporte::class.java))
-        }
+        MenuInferior.configurar(this, "mapa")
 
         // ================= MAPA =================
 
@@ -70,41 +51,50 @@ class ActivityMapa : AppCompatActivity(), OnMapReadyCallback {
 
         mapFragment.getMapAsync(this)
 
-        // Solicita permisos de ubicación al usuario
+        // Solicitar permiso de ubicación
         pedirPermisoUbicacion()
     }
 
     override fun onResume() {
         super.onResume()
 
-        // Recarga datos cada vez que regresa a la pantalla del mapa
+        // Actualizar el mapa al regresar a la pantalla
         if (::mMap.isInitialized) {
+
             mMap.clear()
+
             cargarReportesEnMapa()
             cargarAvistamientosEnMapa()
         }
     }
 
     // ================= MAPA LISTO =================
+
     @SuppressLint("MissingPermission")
     override fun onMapReady(googleMap: GoogleMap) {
 
         mMap = googleMap
 
-        // InfoWindow personalizada (cuando se toca un marcador)
-        mMap.setInfoWindowAdapter(ReporteInfoWindowAdapter(this))
+        // Ventana personalizada de los marcadores
+        mMap.setInfoWindowAdapter(
+            ReporteInfoWindowAdapter(this)
+        )
 
-        // Permite abrir ventana de info al tocar marcador
+        // Mostrar información al tocar un marcador
         mMap.setOnMarkerClickListener { marker ->
+
             marker.showInfoWindow()
+
             true
         }
 
-        // Click en ventana de información del marcador
+        // Abrir registro de avistamiento
         mMap.setOnInfoWindowClickListener { marker ->
 
             val datos = marker.tag as? Map<*, *>
-            val reporteId = datos?.get("reporteId") as? String
+
+            val reporteId =
+                datos?.get("reporteId") as? String
 
             if (reporteId != null) {
 
@@ -113,17 +103,25 @@ class ActivityMapa : AppCompatActivity(), OnMapReadyCallback {
                     Activity_registro_avistamiento::class.java
                 )
 
-                // Se envía información del reporte al registro de avistamiento
-                intent.putExtra("reporteId", reporteId)
-                intent.putExtra("nombreMascota", datos?.get("nombre") as? String ?: "")
+                intent.putExtra(
+                    "reporteId",
+                    reporteId
+                )
+
+                intent.putExtra(
+                    "nombreMascota",
+                    datos?.get("nombre") as? String ?: ""
+                )
 
                 startActivity(intent)
             }
         }
 
         // ================= UBICACIÓN ACTUAL =================
+
         if (ActivityCompat.checkSelfPermission(
-                this, Manifest.permission.ACCESS_FINE_LOCATION
+                this,
+                Manifest.permission.ACCESS_FINE_LOCATION
             ) == PackageManager.PERMISSION_GRANTED
         ) {
 
@@ -132,7 +130,6 @@ class ActivityMapa : AppCompatActivity(), OnMapReadyCallback {
             val fusedLocationClient =
                 LocationServices.getFusedLocationProviderClient(this)
 
-            // Obtiene última ubicación del usuario
             fusedLocationClient.getCurrentLocation(
                 Priority.PRIORITY_HIGH_ACCURACY,
                 null
@@ -140,8 +137,10 @@ class ActivityMapa : AppCompatActivity(), OnMapReadyCallback {
 
                 if (location != null) {
 
-                    val ubicacionActual =
-                        LatLng(location.latitude, location.longitude)
+                    val ubicacionActual = LatLng(
+                        location.latitude,
+                        location.longitude
+                    )
 
                     mMap.moveCamera(
                         CameraUpdateFactory.newLatLngZoom(
@@ -151,15 +150,18 @@ class ActivityMapa : AppCompatActivity(), OnMapReadyCallback {
                     )
                 }
             }
-
-            // Carga datos en el mapa
-            cargarReportesEnMapa()
-            cargarAvistamientosEnMapa()
         }
+
+        // Cargar marcadores independientemente
+        // del permiso de ubicación del usuario
+        cargarReportesEnMapa()
+        cargarAvistamientosEnMapa()
 
         // ================= FOTO DE PERFIL =================
 
-        val btnPerfil = findViewById<ImageButton>(R.id.BtnPerfil)
+        val btnPerfil =
+            findViewById<ImageButton>(R.id.BtnPerfil)
+
         val usuario = FirebaseAuth.getInstance().currentUser
 
         if (usuario != null) {
@@ -184,12 +186,17 @@ class ActivityMapa : AppCompatActivity(), OnMapReadyCallback {
                 }
         }
 
+        // Abrir perfil
         btnPerfil.setOnClickListener {
-            startActivity(Intent(this, ActivityPerfil::class.java))
+
+            startActivity(
+                Intent(this, ActivityPerfil::class.java)
+            )
         }
     }
 
     // ================= REPORTES EN MAPA =================
+
     private fun cargarReportesEnMapa() {
 
         db.collection("reportes")
@@ -201,24 +208,44 @@ class ActivityMapa : AppCompatActivity(), OnMapReadyCallback {
                     val lat = documento.getDouble("latitud")
                     val lng = documento.getDouble("longitud")
 
-                    val nombre = documento.getString("nombreMascota") ?: "Sin nombre"
-                    val estado = documento.getString("estadoMascota") ?: "Perdido"
+                    val nombre =
+                        documento.getString("nombreMascota")
+                            ?: "Sin nombre"
+
+                    val estado =
+                        documento.getString("estadoMascota")
+                            ?: "Perdido"
+
                     val reporteId = documento.id
 
                     // Primera imagen del reporte
                     val imagenUrl =
-                        (documento.get("imagenesUrl") as? List<*>)?.firstOrNull()?.toString() ?: ""
+                        (documento.get("imagenesUrl") as? List<*>)
+                            ?.firstOrNull()
+                            ?.toString() ?: ""
 
-                    if (lat != null && lng != null && lat != 0.0 && lng != 0.0) {
+                    if (lat != null &&
+                        lng != null &&
+                        lat != 0.0 &&
+                        lng != 0.0
+                    ) {
 
                         val posicion = LatLng(lat, lng)
 
-                        // Color del marcador según estado del reporte
+                        // Color según el estado de la mascota
                         val colorMarcador = when (estado.lowercase()) {
-                            "perdido" -> BitmapDescriptorFactory.HUE_RED
-                            "visto" -> BitmapDescriptorFactory.HUE_YELLOW
-                            "en resguardo" -> BitmapDescriptorFactory.HUE_GREEN
-                            else -> BitmapDescriptorFactory.HUE_RED
+
+                            "perdido" ->
+                                BitmapDescriptorFactory.HUE_RED
+
+                            "visto" ->
+                                BitmapDescriptorFactory.HUE_YELLOW
+
+                            "en resguardo", "encontrado" ->
+                                BitmapDescriptorFactory.HUE_GREEN
+
+                            else ->
+                                BitmapDescriptorFactory.HUE_RED
                         }
 
                         val marker = mMap.addMarker(
@@ -227,11 +254,12 @@ class ActivityMapa : AppCompatActivity(), OnMapReadyCallback {
                                 .title(nombre)
                                 .snippet("Estado: $estado")
                                 .icon(
-                                    BitmapDescriptorFactory.defaultMarker(colorMarcador)
+                                    BitmapDescriptorFactory
+                                        .defaultMarker(colorMarcador)
                                 )
                         )
 
-                        // Se guarda información adicional en el marker
+                        // Información adicional del marcador
                         marker?.tag = mapOf(
                             "reporteId" to reporteId,
                             "nombre" to nombre,
@@ -244,6 +272,7 @@ class ActivityMapa : AppCompatActivity(), OnMapReadyCallback {
     }
 
     // ================= AVISTAMIENTOS EN MAPA =================
+
     private fun cargarAvistamientosEnMapa() {
 
         db.collection("avistamientos")
@@ -255,10 +284,18 @@ class ActivityMapa : AppCompatActivity(), OnMapReadyCallback {
                     val lat = documento.getDouble("latitud")
                     val lng = documento.getDouble("longitud")
 
-                    val tipo = documento.getString("tipoMascota") ?: "Avistamiento"
-                    val desc = documento.getString("descripcion") ?: ""
+                    val tipo =
+                        documento.getString("tipoMascota")
+                            ?: "Avistamiento"
 
-                    if (lat != null && lng != null && lat != 0.0 && lng != 0.0) {
+                    val desc =
+                        documento.getString("descripcion") ?: ""
+
+                    if (lat != null &&
+                        lng != null &&
+                        lat != 0.0 &&
+                        lng != 0.0
+                    ) {
 
                         val posicion = LatLng(lat, lng)
 
@@ -279,6 +316,7 @@ class ActivityMapa : AppCompatActivity(), OnMapReadyCallback {
     }
 
     // ================= PERMISOS =================
+
     private fun pedirPermisoUbicacion() {
 
         if (ContextCompat.checkSelfPermission(
@@ -289,38 +327,11 @@ class ActivityMapa : AppCompatActivity(), OnMapReadyCallback {
 
             ActivityCompat.requestPermissions(
                 this,
-                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION),
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION
+                ),
                 LOCATION_PERMISSION_REQUEST
             )
-        }
-    }
-
-    // ================= MENÚ ACTIVO =================
-    private fun marcarMenuActivo(seccion: String) {
-
-        val inicio = findViewById<LinearLayout>(R.id.BtnInicio)
-        val mapa = findViewById<LinearLayout>(R.id.BtnMapa)
-        val alertas = findViewById<LinearLayout>(R.id.BtnAlertas)
-        val historial = findViewById<LinearLayout>(R.id.BtnHistorial)
-        val reporte = findViewById<LinearLayout>(R.id.btnReporte)
-
-        val normalColor = getColor(android.R.color.transparent)
-        val activoColor = ContextCompat.getColor(this, R.color.menu_activo)
-
-        // Reset de menú inferior
-        inicio.setBackgroundColor(normalColor)
-        mapa.setBackgroundColor(normalColor)
-        alertas.setBackgroundColor(normalColor)
-        historial.setBackgroundColor(normalColor)
-        reporte.setBackgroundColor(normalColor)
-
-        // Activar sección actual
-        when (seccion) {
-            "inicio" -> inicio.setBackgroundColor(activoColor)
-            "mapa" -> mapa.setBackgroundColor(activoColor)
-            "alertas" -> alertas.setBackgroundColor(activoColor)
-            "historial" -> historial.setBackgroundColor(activoColor)
-            "reporte" -> reporte.setBackgroundColor(activoColor)
         }
     }
 }

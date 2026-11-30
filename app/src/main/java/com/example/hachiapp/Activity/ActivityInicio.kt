@@ -6,25 +6,24 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.widget.EditText
 import android.widget.ImageButton
-import android.widget.LinearLayout
 import android.widget.PopupMenu
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.resource.bitmap.CircleCrop
 import com.example.hachiapp.R
 import com.example.hachiapp.models.Reporte
-import androidx.recyclerview.widget.RecyclerView
 import com.example.hachiapp.adapters.ReporteAdapter
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 
 class ActivityInicio : AppCompatActivity() {
 
-    // Lista base con todos los reportes desde Firestore
+    // Lista completa de reportes
     private val listaReportesCompleta = mutableListOf<Reporte>()
 
-    // Lista filtrada que se muestra en pantalla
+    // Lista de reportes filtrados
     private val listaReportesFiltrada = mutableListOf<Reporte>()
 
     private lateinit var adapter: ReporteAdapter
@@ -38,22 +37,33 @@ class ActivityInicio : AppCompatActivity() {
 
         setContentView(R.layout.activity_inicio)
 
-        // Marca visualmente el botón activo del menú inferior
-        marcarMenuActivo("inicio")
+        // ================= MENÚ INFERIOR =================
 
-        // ================= RECYCLER =================
+        MenuInferior.configurar(this, "inicio")
 
-        val recycler = findViewById<RecyclerView>(R.id.recyclerReportes)
+        // ================= RECYCLER VIEW =================
 
-        // Grid de 2 columnas para mostrar reportes tipo cards
-        recycler.layoutManager = GridLayoutManager(this, 2)
+        val recycler = findViewById<RecyclerView>(
+            R.id.recyclerReportes
+        )
 
-        // Adaptador con click → abre detalle del reporte
+        // Mostrar los reportes en tres columnas
+        recycler.layoutManager = GridLayoutManager(this, 3)
+
+        recycler.setHasFixedSize(false)
+
+        recycler.isNestedScrollingEnabled = false
+
+        // ================= ADAPTADOR =================
+
         adapter = ReporteAdapter(listaReportesFiltrada) { reporte ->
 
-            val intent = Intent(this, ActivityVolante::class.java).apply {
+            val intent = Intent(
+                this,
+                ActivityVolante::class.java
+            ).apply {
 
-                // Se envían todos los datos necesarios para la pantalla de detalle
+                putExtra("reporteId", reporte.id)
                 putExtra("nombreMascota", reporte.nombreMascota)
                 putExtra("razaMascota", reporte.razaMascota)
                 putExtra("edadMascota", reporte.edadMascota)
@@ -68,45 +78,57 @@ class ActivityInicio : AppCompatActivity() {
                 putExtra("recompensa", reporte.recompensa)
                 putExtra("direccion", reporte.direccion)
 
-                // Imagen principal del reporte (si existe)
-                if (reporte.imagenesUrl.isNotEmpty())
-                    putExtra("imagenUrl", reporte.imagenesUrl[0])
+                // Imagen principal de la mascota
 
-                putExtra("reporteId", reporte.id)
+                if (reporte.imagenesUrl.isNotEmpty()) {
+
+                    putExtra(
+                        "imagenUrl",
+                        reporte.imagenesUrl[0]
+                    )
+                }
             }
 
             startActivity(intent)
-            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+
+            overridePendingTransition(
+                android.R.anim.fade_in,
+                android.R.anim.fade_out
+            )
         }
 
         recycler.adapter = adapter
 
-        // ================= FIRESTORE (TIEMPO REAL) =================
+        // ================= CARGAR REPORTES =================
 
         FirebaseFirestore.getInstance()
             .collection("reportes")
             .addSnapshotListener { resultado, error ->
 
-                if (error != null) return@addSnapshotListener
+                if (error != null) {
+                    return@addSnapshotListener
+                }
 
                 listaReportesCompleta.clear()
 
-                // Convierte cada documento en objeto Reporte
                 resultado?.forEach { documento ->
 
-                    val reporte = documento.toObject(Reporte::class.java)
+                    val reporte = documento
+                        .toObject(Reporte::class.java)
                         .copy(id = documento.id)
 
                     listaReportesCompleta.add(reporte)
                 }
 
-                // Aplica filtros cada vez que cambian datos en Firestore
                 aplicarFiltros()
             }
 
         // ================= FOTO DE PERFIL =================
 
-        val btnPerfil = findViewById<ImageButton>(R.id.BtnPerfil)
+        val btnPerfil = findViewById<ImageButton>(
+            R.id.BtnPerfil
+        )
+
         val usuario = FirebaseAuth.getInstance().currentUser
 
         if (usuario != null) {
@@ -119,7 +141,9 @@ class ActivityInicio : AppCompatActivity() {
 
                     val fotoPerfil = doc.getString("fotoPerfil")
 
-                    if (!fotoPerfil.isNullOrEmpty() && fotoPerfil.startsWith("http")) {
+                    if (!fotoPerfil.isNullOrEmpty() &&
+                        fotoPerfil.startsWith("http")
+                    ) {
 
                         Glide.with(this)
                             .load(fotoPerfil)
@@ -131,88 +155,100 @@ class ActivityInicio : AppCompatActivity() {
                 }
         }
 
-        // Acceso a perfil
+        // ================= ABRIR PERFIL =================
+
         btnPerfil.setOnClickListener {
-            startActivity(Intent(this, ActivityPerfil::class.java))
-            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+
+            startActivity(
+                Intent(this, ActivityPerfil::class.java)
+            )
+
+            overridePendingTransition(
+                android.R.anim.fade_in,
+                android.R.anim.fade_out
+            )
         }
 
-        // ================= BÚSQUEDA EN TIEMPO REAL =================
+        // ================= BUSCADOR =================
 
-        val txtBuscar = findViewById<EditText>(R.id.txtBuscar)
+        val txtBuscar = findViewById<EditText>(
+            R.id.txtBuscar
+        )
 
         txtBuscar.addTextChangedListener(object : TextWatcher {
 
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun beforeTextChanged(
+                s: CharSequence?,
+                start: Int,
+                count: Int,
+                after: Int
+            ) = Unit
 
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+            override fun onTextChanged(
+                s: CharSequence?,
+                start: Int,
+                before: Int,
+                count: Int
+            ) {
+
                 textoBusqueda = s?.toString()?.trim() ?: ""
+
                 aplicarFiltros()
             }
 
-            override fun afterTextChanged(s: Editable?) = Unit
+            override fun afterTextChanged(
+                s: Editable?
+            ) = Unit
         })
 
-        // ================= FILTRO POR ESTADO =================
+        // ================= FILTROS =================
 
-        val btnClasificar = findViewById<ImageButton>(R.id.btnClasificar)
+        val btnClasificar = findViewById<ImageButton>(
+            R.id.btnClasificar
+        )
 
         btnClasificar.setOnClickListener { vista ->
 
             val popup = PopupMenu(this, vista)
-            popup.menuInflater.inflate(R.menu.menu_clasificar, popup.menu)
+
+            popup.menuInflater.inflate(
+                R.menu.menu_clasificar,
+                popup.menu
+            )
 
             popup.setOnMenuItemClickListener { item ->
 
-                // Cambia filtro según opción seleccionada
                 filtroEstado = when (item.itemId) {
+
                     R.id.opPerdido -> "perdido"
+
                     R.id.opVisto -> "visto"
+
                     R.id.opEncontrado -> "encontrado"
+
                     else -> null
                 }
 
                 aplicarFiltros()
+
                 true
             }
 
             popup.show()
         }
-
-        // ================= NAVBAR =================
-
-        findViewById<LinearLayout>(R.id.BtnMapa).setOnClickListener {
-            startActivity(Intent(this, ActivityMapa::class.java))
-            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
-        }
-
-        findViewById<LinearLayout>(R.id.BtnAlertas).setOnClickListener {
-            startActivity(Intent(this, ActivityAlertas::class.java))
-            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
-        }
-
-        findViewById<LinearLayout>(R.id.BtnHistorial).setOnClickListener {
-            startActivity(Intent(this, ActivityHistorial::class.java))
-            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
-        }
-
-        findViewById<LinearLayout>(R.id.BtnReporte).setOnClickListener {
-            startActivity(Intent(this, ActivityRegistroReporte::class.java))
-        }
     }
 
-    // ================= FILTROS COMBINADOS =================
+    // ================= APLICAR FILTROS =================
+
     private fun aplicarFiltros() {
 
         val query = textoBusqueda.lowercase()
 
         val resultado = listaReportesCompleta.filter { reporte ->
 
-            // Filtro por estado
             val coincideEstado = filtroEstado == null ||
                     reporte.estadoMascota.lowercase() == filtroEstado
 
-            // Filtro por búsqueda global en varios campos
             val coincideTexto = query.isEmpty() ||
                     reporte.nombreMascota.lowercase().contains(query) ||
                     reporte.razaMascota.lowercase().contains(query) ||
@@ -226,39 +262,12 @@ class ActivityInicio : AppCompatActivity() {
             coincideEstado && coincideTexto
         }
 
-        // Actualiza lista visible
+        // Actualizar los reportes visibles
+
         listaReportesFiltrada.clear()
+
         listaReportesFiltrada.addAll(resultado)
 
         adapter.notifyDataSetChanged()
-    }
-
-    // ================= MENÚ ACTIVO =================
-    private fun marcarMenuActivo(seccion: String) {
-
-        val inicio = findViewById<LinearLayout>(R.id.BtnInicio)
-        val mapa = findViewById<LinearLayout>(R.id.BtnMapa)
-        val alertas = findViewById<LinearLayout>(R.id.BtnAlertas)
-        val historial = findViewById<LinearLayout>(R.id.BtnHistorial)
-        val reporte = findViewById<LinearLayout>(R.id.BtnReporte)
-
-        val normalColor = getColor(android.R.color.transparent)
-        val activoColor = getColor(R.color.menu_activo)
-
-        // Reset de todos los botones
-        inicio.setBackgroundColor(normalColor)
-        mapa.setBackgroundColor(normalColor)
-        alertas.setBackgroundColor(normalColor)
-        historial.setBackgroundColor(normalColor)
-        reporte.setBackgroundColor(normalColor)
-
-        // Activa solo la sección actual
-        when (seccion) {
-            "inicio" -> inicio.setBackgroundColor(activoColor)
-            "mapa" -> mapa.setBackgroundColor(activoColor)
-            "alertas" -> alertas.setBackgroundColor(activoColor)
-            "historial" -> historial.setBackgroundColor(activoColor)
-            "reporte" -> reporte.setBackgroundColor(activoColor)
-        }
     }
 }

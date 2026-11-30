@@ -1,10 +1,8 @@
-
 package com.example.hachiapp.Activity
 
 import android.content.Intent
 import android.os.Bundle
 import android.widget.ImageButton
-import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -22,10 +20,10 @@ import com.google.firebase.firestore.FirebaseFirestore
 
 class ActivityHistorial : AppCompatActivity() {
 
-    // Repositorio encargado de traer los reportes desde Firestore
+    // Repositorio de reportes
     private val reporteRepository = ReporteRepository()
 
-    // Adaptador del RecyclerView
+    // Adaptador del historial
     private lateinit var historialAdapter: HistorialReportesAdapter
 
     private lateinit var recyclerView: RecyclerView
@@ -34,12 +32,15 @@ class ActivityHistorial : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         enableEdgeToEdge()
+
         setContentView(R.layout.activity_historial)
 
-        // Marca visualmente el botón activo del menú inferior
-        marcarMenuActivo("historial")
+        // ================= NUEVO MENÚ INFERIOR =================
 
-        // Ajuste de padding
+        MenuInferior.configurar(this, "historial")
+
+        // ================= AJUSTE DE PANTALLA =================
+
         ViewCompat.setOnApplyWindowInsetsListener(
             findViewById(R.id.main)
         ) { v, insets ->
@@ -65,41 +66,13 @@ class ActivityHistorial : AppCompatActivity() {
         recyclerView.layoutManager = LinearLayoutManager(this)
 
         historialAdapter = HistorialReportesAdapter()
+
         recyclerView.adapter = historialAdapter
-
-        // ================= NAVBAR =================
-
-        findViewById<LinearLayout>(R.id.BtnMapa).setOnClickListener {
-            startActivity(Intent(this, ActivityMapa::class.java))
-            overridePendingTransition(
-                android.R.anim.fade_in,
-                android.R.anim.fade_out
-            )
-        }
-
-        findViewById<LinearLayout>(R.id.BtnAlertas).setOnClickListener {
-            startActivity(Intent(this, ActivityAlertas::class.java))
-            overridePendingTransition(
-                android.R.anim.fade_in,
-                android.R.anim.fade_out
-            )
-        }
-
-        findViewById<LinearLayout>(R.id.BtnInicio).setOnClickListener {
-            startActivity(Intent(this, ActivityInicio::class.java))
-            overridePendingTransition(
-                android.R.anim.fade_in,
-                android.R.anim.fade_out
-            )
-        }
-
-        findViewById<LinearLayout>(R.id.BtnReporte).setOnClickListener {
-            startActivity(Intent(this, ActivityRegistroReporte::class.java))
-        }
 
         // ================= FOTO DE PERFIL =================
 
         val btnPerfil = findViewById<ImageButton>(R.id.BtnPerfil)
+
         val usuario = FirebaseAuth.getInstance().currentUser
 
         if (usuario != null) {
@@ -126,9 +99,14 @@ class ActivityHistorial : AppCompatActivity() {
                 }
         }
 
-        // Acceso a perfil del usuario
+        // ================= ACCESO AL PERFIL =================
+
         btnPerfil.setOnClickListener {
-            startActivity(Intent(this, ActivityPerfil::class.java))
+
+            startActivity(
+                Intent(this, ActivityPerfil::class.java)
+            )
+
             overridePendingTransition(
                 android.R.anim.fade_in,
                 android.R.anim.fade_out
@@ -141,12 +119,14 @@ class ActivityHistorial : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
 
-        // Carga los reportes cada vez que se abre
-        // o se regresa a la pantalla del historial.
+        // Actualizar los reportes al regresar a esta pantalla.
+        // Permite visualizar los cambios después de editar
+        // un reporte existente.
+
         cargarHistorial()
     }
 
-    // ================= CARGA DEL HISTORIAL =================
+    // ================= CARGAR HISTORIAL =================
 
     private fun cargarHistorial() {
 
@@ -154,7 +134,7 @@ class ActivityHistorial : AppCompatActivity() {
 
             onSuccess = { listaReportes ->
 
-                // Actualiza el RecyclerView con los datos de Firebase.
+                // Actualizar la lista con los datos de Firebase
                 historialAdapter.actualizarLista(listaReportes)
 
                 if (listaReportes.isEmpty()) {
@@ -176,38 +156,5 @@ class ActivityHistorial : AppCompatActivity() {
                 ).show()
             }
         )
-    }
-
-    // ================= MENÚ ACTIVO =================
-
-    private fun marcarMenuActivo(seccion: String) {
-
-        val inicio = findViewById<LinearLayout>(R.id.BtnInicio)
-        val mapa = findViewById<LinearLayout>(R.id.BtnMapa)
-        val alertas = findViewById<LinearLayout>(R.id.BtnAlertas)
-        val historial = findViewById<LinearLayout>(R.id.BtnHistorial)
-        val reporte = findViewById<LinearLayout>(R.id.BtnReporte)
-
-        val normalColor = getColor(android.R.color.transparent)
-        val activoColor = getColor(R.color.menu_activo)
-
-        inicio.setBackgroundColor(normalColor)
-        mapa.setBackgroundColor(normalColor)
-        alertas.setBackgroundColor(normalColor)
-        historial.setBackgroundColor(normalColor)
-        reporte.setBackgroundColor(normalColor)
-
-        when (seccion) {
-
-            "inicio" -> inicio.setBackgroundColor(activoColor)
-
-            "mapa" -> mapa.setBackgroundColor(activoColor)
-
-            "alertas" -> alertas.setBackgroundColor(activoColor)
-
-            "historial" -> historial.setBackgroundColor(activoColor)
-
-            "reporte" -> reporte.setBackgroundColor(activoColor)
-        }
     }
 }
