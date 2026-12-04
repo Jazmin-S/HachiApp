@@ -3,19 +3,18 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    style="@style/HachiTarjeta"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_margin="3dp"
-    app:cardCornerRadius="10dp"
-    app:cardElevation="3dp"
-    app:cardBackgroundColor="#FFFFFF">
+    android:layout_margin="@dimen/hachi_espacio_xs"
+    app:cardBackgroundColor="@color/hachi_tarjeta">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <!-- FOTO DE LA MASCOTA -->
+        <!-- ================= FOTO DE LA MASCOTA ================= -->
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
@@ -28,31 +27,30 @@
                 android:scaleType="centerCrop"
                 android:src="@drawable/foto"
                 android:contentDescription="Fotografía de la mascota"
-                app:layout_constraintDimensionRatio="1:1"
+                app:layout_constraintDimensionRatio="H,1:1"
                 app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent" />
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 
-        <!-- INFORMACIÓN DE LA MASCOTA -->
+        <!-- ================= INFORMACIÓN DE LA MASCOTA ================= -->
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="5dp">
+            android:padding="@dimen/hachi_espacio_sm">
 
             <!-- NOMBRE -->
 
             <TextView
                 android:id="@+id/txtNombre"
+                style="@style/HachiTituloTarjeta"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="#2D1A00"
-                android:textSize="14sp"
-                android:textStyle="bold"
-                android:maxLines="1"
+                android:maxLines="2"
                 android:ellipsize="end"
                 tools:text="Taquito" />
 
@@ -60,13 +58,10 @@
 
             <TextView
                 android:id="@+id/txtFecha"
+                style="@style/HachiTextoSecundario"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
-                android:textColor="#666666"
-                android:textSize="11sp"
-                android:maxLines="1"
-                android:ellipsize="end"
+                android:layout_marginTop="@dimen/hachi_espacio_xs"
                 tools:text="27/11/2026" />
 
             <!-- ESTADO DE LA MASCOTA -->
@@ -74,60 +69,59 @@
             <TextView
                 android:id="@+id/txtTipo"
                 android:layout_width="match_parent"
-                android:layout_height="28dp"
-                android:layout_marginTop="5dp"
+                android:layout_height="wrap_content"
+                android:minHeight="32dp"
+                android:layout_marginTop="@dimen/hachi_espacio_sm"
                 android:gravity="center"
-                android:textColor="#C62828"
-                android:textSize="12sp"
+                android:padding="@dimen/hachi_espacio_xs"
+                android:textColor="@color/hachi_estado_perdido"
+                android:textSize="@dimen/hachi_texto_secundario"
                 android:textStyle="bold"
-                android:background="#FBE7E7"
+                android:background="@color/hachi_fondo_perdido"
                 tools:text="Perdido" />
 
             <!-- VISTAS -->
 
             <TextView
                 android:id="@+id/txtVistas"
+                style="@style/HachiTextoSecundario"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:visibility="gone"
-                android:textSize="11sp" />
+                android:visibility="gone" />
 
-            <!-- BOTÓN VER DETALLES -->
+            <!-- ================= BOTÓN VER DETALLES ================= -->
 
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnDetalle"
+                style="@style/HachiBotonSecundario"
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginTop="4dp"
-                android:backgroundTint="#EDD5B6"
-                android:text="Ver detalles"
-                android:textAllCaps="false"
-                android:textColor="#70451F"
-                android:textStyle="bold"
-                android:textSize="11sp"
-                android:minWidth="0dp"
-                android:padding="2dp"
-                android:insetTop="3dp"
-                android:insetBottom="3dp" />
-
-            <!-- BOTÓN REGISTRAR AVISTAMIENTO -->
-
-            <Button
-                android:id="@+id/btnRegistrarAvistamiento"
-                android:layout_width="match_parent"
-                android:layout_height="54dp"
-                android:layout_marginTop="2dp"
-                android:backgroundTint="#387A70"
-                android:text="Registrar\navistamiento"
-                android:textAllCaps="false"
-                android:textColor="#FFFFFF"
-                android:textSize="11sp"
-                android:textStyle="bold"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/hachi_espacio_sm"
+                android:minHeight="@dimen/hachi_boton_altura"
+                android:paddingHorizontal="@dimen/hachi_espacio_xs"
+                android:paddingVertical="@dimen/hachi_espacio_sm"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
                 android:gravity="center"
-                android:minWidth="0dp"
-                android:padding="2dp"
-                android:insetTop="3dp"
-                android:insetBottom="3dp" />
+                android:text="Ver detalles"
+                android:textSize="@dimen/hachi_texto_secundario" />
+
+            <!-- ================= BOTÓN REGISTRAR AVISTAMIENTO ================= -->
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnRegistrarAvistamiento"
+                style="@style/HachiBotonAvistamiento"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/hachi_espacio_sm"
+                android:minHeight="@dimen/hachi_boton_altura"
+                android:paddingHorizontal="@dimen/hachi_espacio_xs"
+                android:paddingVertical="@dimen/hachi_espacio_sm"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="Registrar\navistamiento"
+                android:gravity="center"
+                android:textSize="@dimen/hachi_texto_secundario" />
 
         </LinearLayout>
 

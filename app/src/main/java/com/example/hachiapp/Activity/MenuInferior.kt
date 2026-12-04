@@ -23,6 +23,7 @@ import com.example.hachiapp.R
 import com.example.hachiapp.models.Reporte
 import com.google.firebase.firestore.FirebaseFirestore
 import com.example.hachiapp.adapters.MascotaSeleccionAdapter
+import androidx.core.content.ContextCompat
 
 object MenuInferior {
 
@@ -618,37 +619,49 @@ object MenuInferior {
 
     // ================= ESTILO DEL MENÚ =================
 
+
+// ================= ESTILO DEL MENÚ =================
+
     private fun cambiarEstilo(
         boton: LinearLayout,
         activo: Boolean
     ) {
 
+        val contexto = boton.context
         val colorContenido: Int
+
+        boton.isSelected = activo
 
         if (activo) {
 
             val fondo = GradientDrawable()
 
             fondo.setColor(
-                Color.parseColor("#EDD5B6")
+                ContextCompat.getColor(
+                    contexto,
+                    R.color.hachi_secundario
+                )
             )
 
-            fondo.cornerRadius =
-                14f * boton.resources.displayMetrics.density
+            fondo.cornerRadius = boton.resources.getDimension(
+                R.dimen.hachi_boton_radio
+            )
 
             boton.background = fondo
 
-            colorContenido =
-                Color.parseColor("#854510")
+            colorContenido = ContextCompat.getColor(
+                contexto,
+                R.color.hachi_texto_principal
+            )
 
         } else {
 
-            boton.setBackgroundColor(
-                Color.TRANSPARENT
-            )
+            boton.setBackgroundColor(Color.TRANSPARENT)
 
-            colorContenido =
-                Color.parseColor("#493525")
+            colorContenido = ContextCompat.getColor(
+                contexto,
+                R.color.hachi_menu_inactivo
+            )
         }
 
         for (i in 0 until boton.childCount) {
@@ -656,20 +669,15 @@ object MenuInferior {
             val componente = boton.getChildAt(i)
 
             if (componente is ImageView) {
-
-                componente.setColorFilter(
-                    colorContenido
-                )
+                componente.setColorFilter(colorContenido)
             }
 
             if (componente is TextView) {
-
-                componente.setTextColor(
-                    colorContenido
-                )
+                componente.setTextColor(colorContenido)
             }
         }
     }
+
 
     // ================= NAVEGACIÓN =================
 

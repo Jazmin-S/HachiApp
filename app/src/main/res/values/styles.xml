@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- ================= BOTONES ================= -->
+
+    <!-- Botón principal -->
+    <style name="HachiBotonPrincipal" parent="Widget.Material3.Button">
+        <item name="android:minHeight">@dimen/hachi_boton_altura</item>
+        <item name="android:minWidth">@dimen/hachi_area_tactil_minima</item>
+        <item name="android:textColor">@color/hachi_texto_boton</item>
+        <item name="android:textSize">@dimen/hachi_texto_boton</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="backgroundTint">@color/hachi_boton_principal</item>
+        <item name="cornerRadius">@dimen/hachi_boton_radio</item>
+        <item name="android:paddingHorizontal">@dimen/hachi_boton_padding</item>
+    </style>
+
+    <!-- Botón secundario -->
+    <style name="HachiBotonSecundario" parent="HachiBotonPrincipal">
+        <item name="android:minHeight">@dimen/hachi_boton_secundario_altura</item>
+        <item name="backgroundTint">@color/hachi_boton_secundario</item>
+        <item name="android:textColor">@color/hachi_texto_principal</item>
+    </style>
+
+    <!-- Botón para acciones destructivas -->
+    <style name="HachiBotonPeligro" parent="HachiBotonPrincipal">
+        <item name="backgroundTint">@color/hachi_error</item>
+    </style>
+
+    <!-- ================= TEXTOS ================= -->
+
+    <!-- Título de pantalla -->
+    <style name="HachiTitulo">
+        <item name="android:textSize">@dimen/hachi_texto_titulo</item>
+        <item name="android:textColor">@color/hachi_texto_principal</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- Subtítulo -->
+    <style name="HachiSubtitulo">
+        <item name="android:textSize">@dimen/hachi_texto_subtitulo</item>
+        <item name="android:textColor">@color/hachi_texto_principal</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- Texto normal -->
+    <style name="HachiTextoNormal">
+        <item name="android:textSize">@dimen/hachi_texto_normal</item>
+        <item name="android:textColor">@color/hachi_texto_principal</item>
+    </style>
+
+    <!-- Texto secundario -->
+    <style name="HachiTextoSecundario">
+        <item name="android:textSize">@dimen/hachi_texto_secundario</item>
+        <item name="android:textColor">@color/hachi_texto_secundario</item>
+    </style>
+
+    <!-- Título de tarjeta -->
+    <style name="HachiTituloTarjeta">
+        <item name="android:textSize">@dimen/hachi_texto_titulo_tarjeta</item>
+        <item name="android:textColor">@color/hachi_texto_principal</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- ================= TARJETAS ================= -->
+
+    <!-- Estilo general de tarjetas -->
+    <style name="HachiTarjeta">
+        <item name="cardBackgroundColor">@color/hachi_tarjeta</item>
+        <item name="cardCornerRadius">@dimen/hachi_tarjeta_radio</item>
+        <item name="cardElevation">@dimen/hachi_tarjeta_elevacion</item>
+    </style>
+
+    <!-- ================= FORMULARIOS ================= -->
+
+    <!-- Campos de texto -->
+    <style name="HachiCampoTexto">
+        <item name="android:minHeight">@dimen/hachi_campo_altura</item>
+        <item name="android:textSize">@dimen/hachi_texto_normal</item>
+        <item name="android:textColor">@color/hachi_texto_principal</item>
+        <item name="android:textColorHint">@color/hachi_texto_hint</item>
+    </style>
+
+    <!-- ================= ÁREAS TÁCTILES ================= -->
+
+    <!-- Botones con iconos -->
+    <style name="HachiBotonIcono">
+        <item name="android:minWidth">@dimen/hachi_area_tactil_minima</item>
+        <item name="android:minHeight">@dimen/hachi_area_tactil_minima</item>
+        <item name="android:scaleType">centerInside</item>
+    </style>
+
+    <!-- Botón de registrar avistamiento -->
+    <style name="HachiBotonAvistamiento" parent="HachiBotonPrincipal">
+        <item name="backgroundTint">@color/hachi_boton_avistamiento</item>
+    </style>
+
+</resources>

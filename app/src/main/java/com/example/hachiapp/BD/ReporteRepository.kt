@@ -138,7 +138,7 @@ class ReporteRepository {
     ) {
         db.collection("avistamientos")
             .add(avistamiento)
-            .addOnSuccessListener { documentoAvistamiento ->  // ✅ AQUÍ ESTÁ LA CLAVE
+            .addOnSuccessListener { documentoAvistamiento ->
 
                 val alerta = hashMapOf(
                     "titulo" to "Nuevo avistamiento",

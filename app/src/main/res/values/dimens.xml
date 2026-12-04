@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Márgenes y separaciones -->
+    <dimen name="hachi_espacio_xs">4dp</dimen>
+    <dimen name="hachi_espacio_sm">8dp</dimen>
+    <dimen name="hachi_espacio_md">12dp</dimen>
+    <dimen name="hachi_espacio_lg">16dp</dimen>
+    <dimen name="hachi_espacio_xl">24dp</dimen>
+    <dimen name="hachi_espacio_xxl">32dp</dimen>
+
+    <!-- Márgenes generales de pantalla -->
+    <dimen name="hachi_margen_pantalla">16dp</dimen>
+
+    <!-- Tamaños de texto -->
+    <dimen name="hachi_texto_titulo">24sp</dimen>
+    <dimen name="hachi_texto_subtitulo">20sp</dimen>
+    <dimen name="hachi_texto_titulo_tarjeta">18sp</dimen>
+    <dimen name="hachi_texto_normal">16sp</dimen>
+    <dimen name="hachi_texto_secundario">14sp</dimen>
+    <dimen name="hachi_texto_boton">16sp</dimen>
+
+    <!-- Botones -->
+    <dimen name="hachi_boton_altura">56dp</dimen>
+    <dimen name="hachi_boton_secundario_altura">48dp</dimen>
+    <dimen name="hachi_boton_radio">12dp</dimen>
+    <dimen name="hachi_boton_padding">16dp</dimen>
+
+    <!-- Áreas táctiles -->
+    <dimen name="hachi_area_tactil_minima">48dp</dimen>
+
+    <!-- Iconos -->
+    <dimen name="hachi_icono_pequeno">20dp</dimen>
+    <dimen name="hachi_icono_normal">24dp</dimen>
+    <dimen name="hachi_icono_grande">32dp</dimen>
+
+    <!-- Campos de formularios -->
+    <dimen name="hachi_campo_altura">56dp</dimen>
+    <dimen name="hachi_campo_radio">12dp</dimen>
+    <dimen name="hachi_campo_padding">16dp</dimen>
+
+    <!-- Tarjetas generales -->
+    <dimen name="hachi_tarjeta_radio">16dp</dimen>
+    <dimen name="hachi_tarjeta_padding">16dp</dimen>
+    <dimen name="hachi_tarjeta_elevacion">3dp</dimen>
+    <dimen name="hachi_tarjeta_separacion">12dp</dimen>
+
+    <!-- Tarjetas de reportes cercanos -->
+    <dimen name="hachi_reporte_altura_minima">160dp</dimen>
+    <dimen name="hachi_reporte_imagen">104dp</dimen>
+    <dimen name="hachi_reporte_imagen_radio">12dp</dimen>
+
+    <!-- Menú inferior -->
+    <dimen name="hachi_menu_altura">72dp</dimen>
+    <dimen name="hachi_menu_icono">26dp</dimen>
+    <dimen name="hachi_menu_texto">12sp</dimen>
+
+    <!-- Bordes -->
+    <dimen name="hachi_borde_grosor">1dp</dimen>
+
+</resources>

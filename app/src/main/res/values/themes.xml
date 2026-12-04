@@ -1,9 +1,48 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Base.Theme.HachiApp" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Tema base de HachiApp -->
+    <style name="Base.Theme.HachiApp" parent="Theme.Material3.Light.NoActionBar">
+
+        <!-- Colores principales -->
+        <item name="colorPrimary">@color/hachi_boton_principal</item>
+        <item name="colorOnPrimary">@color/hachi_texto_boton</item>
+
+        <item name="colorSecondary">@color/hachi_secundario</item>
+        <item name="colorOnSecondary">@color/hachi_texto_principal</item>
+
+        <!-- Fondos y superficies -->
+        <item name="android:colorBackground">@color/hachi_fondo</item>
+        <item name="android:windowBackground">@color/hachi_fondo</item>
+        <item name="colorSurface">@color/hachi_superficie</item>
+        <item name="colorOnSurface">@color/hachi_texto_principal</item>
+        <item name="colorOnSurfaceVariant">@color/hachi_texto_secundario</item>
+
+        <!-- Colores de textos -->
+        <item name="android:textColorPrimary">@color/hachi_texto_principal</item>
+        <item name="android:textColorSecondary">@color/hachi_texto_secundario</item>
+        <item name="android:textColorHint">@color/hachi_texto_hint</item>
+
+        <!-- Bordes y errores -->
+        <item name="colorOutline">@color/hachi_texto_secundario</item>
+        <item name="colorOutlineVariant">@color/hachi_borde</item>
+        <item name="colorError">@color/hachi_error</item>
+        <item name="colorOnError">@color/white</item>
+
+        <!-- Barras del sistema -->
+        <item name="android:statusBarColor">@color/hachi_encabezado</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">@color/hachi_menu_fondo</item>
+        <item name="android:windowLightNavigationBar">true</item>
+
+        <!-- Tipografía general -->
+        <item name="android:fontFamily">sans-serif</item>
+
+        <!-- Evitar inversión automática de colores -->
+        <item name="android:forceDarkAllowed">false</item>
+
     </style>
 
     <style name="Theme.HachiApp" parent="Base.Theme.HachiApp" />
+
 </resources>

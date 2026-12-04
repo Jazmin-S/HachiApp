@@ -13,7 +13,7 @@
         android:id="@+id/fondoMenu"
         android:layout_width="0dp"
         android:layout_height="76dp"
-        app:cardBackgroundColor="#FFF6EC"
+        app:cardBackgroundColor="@color/hachi_menu_fondo"
         app:cardCornerRadius="22dp"
         app:cardElevation="6dp"
         app:layout_constraintBottom_toBottomOf="parent"
@@ -41,10 +41,10 @@
                 android:foreground="?attr/selectableItemBackground">
 
                 <ImageView
-                    android:layout_width="26dp"
-                    android:layout_height="26dp"
+                    android:layout_width="@dimen/hachi_menu_icono"
+                    android:layout_height="@dimen/hachi_menu_icono"
                     android:src="@drawable/home"
-                    app:tint="#493525" />
+                    app:tint="@color/hachi_menu_inactivo" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -52,7 +52,7 @@
                     android:layout_marginTop="5dp"
                     android:text="Inicio"
                     android:textColor="#493525"
-                    android:textSize="11sp"
+                    android:textSize="@dimen/hachi_menu_texto"
                     android:textStyle="bold" />
 
             </LinearLayout>
@@ -170,7 +170,7 @@
         android:contentDescription="Registrar reporte o avistamiento"
         android:clipChildren="false"
         android:clipToPadding="false"
-        android:elevation="12dp"
+        android:elevation="@dimen/hachi_menu_texto"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
@@ -183,7 +183,7 @@
             android:layout_height="64dp"
             app:cardCornerRadius="32dp"
             app:cardElevation="5dp"
-            app:cardBackgroundColor="#B96722">
+            app:cardBackgroundColor="@color/hachi_boton_principal">
 
             <ImageView
                 android:id="@+id/imageView4"
@@ -204,7 +204,7 @@
             android:layout_marginTop="7dp"
             android:gravity="center"
             android:text="Registrar"
-            android:textColor="#854510"
+            android:textColor="@color/hachi_boton_principal"
             android:textSize="12sp"
             android:textStyle="bold" />
 

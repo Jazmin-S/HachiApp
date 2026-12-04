@@ -1,6 +1,54 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+
+    <!-- Colores básicos -->
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- Identidad visual HachiApp -->
+    <color name="hachi_primario">#D79149</color>
+    <color name="hachi_secundario">#EDD5B6</color>
+    <color name="hachi_fondo">#D79149</color>
+    <color name="hachi_superficie">#FFFFFF</color>
+    <color name="hachi_encabezado">#EDD5B6</color>
+
+    <!-- Colores de texto -->
+    <color name="hachi_texto_principal">#2D1A00</color>
+    <color name="hachi_texto_secundario">#675443</color>
+    <color name="hachi_texto_boton">#FFFFFF</color>
+    <color name="hachi_texto_hint">#675443</color>
+
+    <!-- Botones -->
+    <color name="hachi_boton_principal">#9C4D12</color>
+    <color name="hachi_boton_secundario">#EDD5B6</color>
+    <color name="hachi_boton_desactivado">#CCCCCC</color>
+    <color name="hachi_boton_avistamiento">#387A70</color>
+
+    <!-- Formularios y tarjetas -->
+    <color name="hachi_campo_fondo">#FFFFFF</color>
+    <color name="hachi_borde">#E8E0D8</color>
+    <color name="hachi_tarjeta">#FFFFFF</color>
+
+    <!-- Menú de navegación -->
     <color name="menu_activo">#C4915A</color>
+    <color name="hachi_menu_inactivo">#493525</color>
+    <color name="hachi_menu_fondo">#FFF6EC</color>
+
+    <!-- Estados de los reportes -->
+    <color name="hachi_estado_perdido">#C62828</color>
+    <color name="hachi_estado_encontrado">#2E7D32</color>
+    <color name="hachi_estado_visto">#1976D2</color>
+
+    <!-- Mensajes y notificaciones -->
+    <color name="hachi_error">#C62828</color>
+    <color name="hachi_exito">#2E7D32</color>
+    <color name="hachi_advertencia">#E65100</color>
+    <color name="hachi_informacion">#1976D2</color>
+
+    <!-- Fondos de los estados de reportes -->
+    <color name="hachi_fondo_perdido">#FBE7E7</color>
+    <color name="hachi_fondo_visto">#E3F2FD</color>
+    <color name="hachi_fondo_encontrado">#EFF8EF</color>
+    <color name="hachi_fondo_estado_neutro">#EEEEEE</color>
+
 </resources>

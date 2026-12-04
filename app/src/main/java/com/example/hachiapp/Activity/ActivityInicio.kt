@@ -48,7 +48,7 @@ class ActivityInicio : AppCompatActivity() {
         )
 
         // Mostrar los reportes en tres columnas
-        recycler.layoutManager = GridLayoutManager(this, 3)
+        recycler.layoutManager = GridLayoutManager(this, 2)
 
         recycler.setHasFixedSize(false)
 

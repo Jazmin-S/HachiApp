@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.widget.ImageButton
+import android.widget.LinearLayout
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -29,10 +30,10 @@ class ActivityMapa : AppCompatActivity(), OnMapReadyCallback {
 
     private lateinit var mMap: GoogleMap
 
-    // Permiso de ubicación
+    // Constante para permiso de ubicación
     private val LOCATION_PERMISSION_REQUEST = 1
 
-    // Base de datos
+    // Firestore (base de datos principal del proyecto)
     private val db = FirebaseFirestore.getInstance()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -40,8 +41,7 @@ class ActivityMapa : AppCompatActivity(), OnMapReadyCallback {
 
         setContentView(R.layout.activity_mapa)
 
-        // ================= NUEVO MENÚ INFERIOR =================
-
+        // ================= MENÚ INFERIOR =================
         MenuInferior.configurar(this, "mapa")
 
         // ================= MAPA =================
@@ -51,50 +51,41 @@ class ActivityMapa : AppCompatActivity(), OnMapReadyCallback {
 
         mapFragment.getMapAsync(this)
 
-        // Solicitar permiso de ubicación
+        // Solicita permisos de ubicación al usuario
         pedirPermisoUbicacion()
     }
 
     override fun onResume() {
         super.onResume()
 
-        // Actualizar el mapa al regresar a la pantalla
+        // Recarga datos cada vez que regresa a la pantalla del mapa
         if (::mMap.isInitialized) {
-
             mMap.clear()
-
             cargarReportesEnMapa()
             cargarAvistamientosEnMapa()
         }
     }
 
     // ================= MAPA LISTO =================
-
     @SuppressLint("MissingPermission")
     override fun onMapReady(googleMap: GoogleMap) {
 
         mMap = googleMap
 
-        // Ventana personalizada de los marcadores
-        mMap.setInfoWindowAdapter(
-            ReporteInfoWindowAdapter(this)
-        )
+        // InfoWindow personalizada (cuando se toca un marcador)
+        mMap.setInfoWindowAdapter(ReporteInfoWindowAdapter(this))
 
-        // Mostrar información al tocar un marcador
+        // Permite abrir ventana de info al tocar marcador
         mMap.setOnMarkerClickListener { marker ->
-
             marker.showInfoWindow()
-
             true
         }
 
-        // Abrir registro de avistamiento
+        // Click en ventana de información del marcador
         mMap.setOnInfoWindowClickListener { marker ->
 
             val datos = marker.tag as? Map<*, *>
-
-            val reporteId =
-                datos?.get("reporteId") as? String
+            val reporteId = datos?.get("reporteId") as? String
 
             if (reporteId != null) {
 
@@ -103,25 +94,17 @@ class ActivityMapa : AppCompatActivity(), OnMapReadyCallback {
                     Activity_registro_avistamiento::class.java
                 )
 
-                intent.putExtra(
-                    "reporteId",
-                    reporteId
-                )
-
-                intent.putExtra(
-                    "nombreMascota",
-                    datos?.get("nombre") as? String ?: ""
-                )
+                // Se envía información del reporte al registro de avistamiento
+                intent.putExtra("reporteId", reporteId)
+                intent.putExtra("nombreMascota", datos?.get("nombre") as? String ?: "")
 
                 startActivity(intent)
             }
         }
 
         // ================= UBICACIÓN ACTUAL =================
-
         if (ActivityCompat.checkSelfPermission(
-                this,
-                Manifest.permission.ACCESS_FINE_LOCATION
+                this, Manifest.permission.ACCESS_FINE_LOCATION
             ) == PackageManager.PERMISSION_GRANTED
         ) {
 
@@ -130,6 +113,7 @@ class ActivityMapa : AppCompatActivity(), OnMapReadyCallback {
             val fusedLocationClient =
                 LocationServices.getFusedLocationProviderClient(this)
 
+            // Obtiene última ubicación del usuario
             fusedLocationClient.getCurrentLocation(
                 Priority.PRIORITY_HIGH_ACCURACY,
                 null
@@ -137,10 +121,8 @@ class ActivityMapa : AppCompatActivity(), OnMapReadyCallback {
 
                 if (location != null) {
 
-                    val ubicacionActual = LatLng(
-                        location.latitude,
-                        location.longitude
-                    )
+                    val ubicacionActual =
+                        LatLng(location.latitude, location.longitude)
 
                     mMap.moveCamera(
                         CameraUpdateFactory.newLatLngZoom(
@@ -150,18 +132,15 @@ class ActivityMapa : AppCompatActivity(), OnMapReadyCallback {
                     )
                 }
             }
-        }
 
-        // Cargar marcadores independientemente
-        // del permiso de ubicación del usuario
-        cargarReportesEnMapa()
-        cargarAvistamientosEnMapa()
+            // Carga datos en el mapa
+            cargarReportesEnMapa()
+            cargarAvistamientosEnMapa()
+        }
 
         // ================= FOTO DE PERFIL =================
 
-        val btnPerfil =
-            findViewById<ImageButton>(R.id.BtnPerfil)
-
+        val btnPerfil = findViewById<ImageButton>(R.id.BtnPerfil)
         val usuario = FirebaseAuth.getInstance().currentUser
 
         if (usuario != null) {
@@ -186,17 +165,12 @@ class ActivityMapa : AppCompatActivity(), OnMapReadyCallback {
                 }
         }
 
-        // Abrir perfil
         btnPerfil.setOnClickListener {
-
-            startActivity(
-                Intent(this, ActivityPerfil::class.java)
-            )
+            startActivity(Intent(this, ActivityPerfil::class.java))
         }
     }
 
     // ================= REPORTES EN MAPA =================
-
     private fun cargarReportesEnMapa() {
 
         db.collection("reportes")
@@ -208,44 +182,24 @@ class ActivityMapa : AppCompatActivity(), OnMapReadyCallback {
                     val lat = documento.getDouble("latitud")
                     val lng = documento.getDouble("longitud")
 
-                    val nombre =
-                        documento.getString("nombreMascota")
-                            ?: "Sin nombre"
-
-                    val estado =
-                        documento.getString("estadoMascota")
-                            ?: "Perdido"
-
+                    val nombre = documento.getString("nombreMascota") ?: "Sin nombre"
+                    val estado = documento.getString("estadoMascota") ?: "Perdido"
                     val reporteId = documento.id
 
                     // Primera imagen del reporte
                     val imagenUrl =
-                        (documento.get("imagenesUrl") as? List<*>)
-                            ?.firstOrNull()
-                            ?.toString() ?: ""
+                        (documento.get("imagenesUrl") as? List<*>)?.firstOrNull()?.toString() ?: ""
 
-                    if (lat != null &&
-                        lng != null &&
-                        lat != 0.0 &&
-                        lng != 0.0
-                    ) {
+                    if (lat != null && lng != null && lat != 0.0 && lng != 0.0) {
 
                         val posicion = LatLng(lat, lng)
 
-                        // Color según el estado de la mascota
+                        // Color del marcador según estado del reporte
                         val colorMarcador = when (estado.lowercase()) {
-
-                            "perdido" ->
-                                BitmapDescriptorFactory.HUE_RED
-
-                            "visto" ->
-                                BitmapDescriptorFactory.HUE_YELLOW
-
-                            "en resguardo", "encontrado" ->
-                                BitmapDescriptorFactory.HUE_GREEN
-
-                            else ->
-                                BitmapDescriptorFactory.HUE_RED
+                            "perdido" -> BitmapDescriptorFactory.HUE_RED
+                            "visto" -> BitmapDescriptorFactory.HUE_YELLOW
+                            "en resguardo" -> BitmapDescriptorFactory.HUE_GREEN
+                            else -> BitmapDescriptorFactory.HUE_RED
                         }
 
                         val marker = mMap.addMarker(
@@ -254,12 +208,11 @@ class ActivityMapa : AppCompatActivity(), OnMapReadyCallback {
                                 .title(nombre)
                                 .snippet("Estado: $estado")
                                 .icon(
-                                    BitmapDescriptorFactory
-                                        .defaultMarker(colorMarcador)
+                                    BitmapDescriptorFactory.defaultMarker(colorMarcador)
                                 )
                         )
 
-                        // Información adicional del marcador
+                        // Se guarda información adicional en el marker
                         marker?.tag = mapOf(
                             "reporteId" to reporteId,
                             "nombre" to nombre,
@@ -272,7 +225,6 @@ class ActivityMapa : AppCompatActivity(), OnMapReadyCallback {
     }
 
     // ================= AVISTAMIENTOS EN MAPA =================
-
     private fun cargarAvistamientosEnMapa() {
 
         db.collection("avistamientos")
@@ -284,18 +236,10 @@ class ActivityMapa : AppCompatActivity(), OnMapReadyCallback {
                     val lat = documento.getDouble("latitud")
                     val lng = documento.getDouble("longitud")
 
-                    val tipo =
-                        documento.getString("tipoMascota")
-                            ?: "Avistamiento"
+                    val tipo = documento.getString("tipoMascota") ?: "Avistamiento"
+                    val desc = documento.getString("descripcion") ?: ""
 
-                    val desc =
-                        documento.getString("descripcion") ?: ""
-
-                    if (lat != null &&
-                        lng != null &&
-                        lat != 0.0 &&
-                        lng != 0.0
-                    ) {
+                    if (lat != null && lng != null && lat != 0.0 && lng != 0.0) {
 
                         val posicion = LatLng(lat, lng)
 
@@ -316,7 +260,6 @@ class ActivityMapa : AppCompatActivity(), OnMapReadyCallback {
     }
 
     // ================= PERMISOS =================
-
     private fun pedirPermisoUbicacion() {
 
         if (ContextCompat.checkSelfPermission(
@@ -327,9 +270,7 @@ class ActivityMapa : AppCompatActivity(), OnMapReadyCallback {
 
             ActivityCompat.requestPermissions(
                 this,
-                arrayOf(
-                    Manifest.permission.ACCESS_FINE_LOCATION
-                ),
+                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION),
                 LOCATION_PERMISSION_REQUEST
             )
         }

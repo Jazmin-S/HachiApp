@@ -6,101 +6,33 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#D79149"
+    android:background="@color/hachi_fondo"
     tools:context=".Activity.ActivityInicio">
 
     <!-- ================= HEADER ================= -->
 
-    <androidx.cardview.widget.CardView
+    <include
         android:id="@+id/header"
+        layout="@layout/header_hachi"
         android:layout_width="0dp"
         android:layout_height="80dp"
-        android:layout_margin="10dp"
-        app:cardCornerRadius="22dp"
-        app:cardElevation="6dp"
+        android:layout_margin="@dimen/hachi_espacio_md"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
+        app:layout_constraintEnd_toEndOf="parent" />
 
-        <androidx.constraintlayout.widget.ConstraintLayout
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:background="#F5E6D3">
-
-            <!-- LOGOTIPO -->
-
-            <ImageView
-                android:id="@+id/logo"
-                android:layout_width="85dp"
-                android:layout_height="55dp"
-                android:layout_marginStart="12dp"
-                android:contentDescription="@string/logo_hachiapp"
-                android:src="@drawable/iconoprincipal"
-                app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintStart_toStartOf="parent" />
-
-            <!-- NOMBRE DE LA APLICACIÓN -->
-
-            <TextView
-                android:id="@+id/txtTitulo"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:layout_marginEnd="8dp"
-                android:fontFamily="sans-serif-black"
-                android:text="@string/app_name"
-                android:textColor="#2D1A00"
-                android:textSize="30sp"
-                android:maxLines="1"
-                android:ellipsize="end"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintStart_toEndOf="@id/logo"
-                app:layout_constraintEnd_toStartOf="@id/cardPerfil" />
-
-            <!-- FOTO DE PERFIL -->
-
-            <androidx.cardview.widget.CardView
-                android:id="@+id/cardPerfil"
-                android:layout_width="50dp"
-                android:layout_height="50dp"
-                android:layout_marginEnd="12dp"
-                app:cardCornerRadius="25dp"
-                app:cardElevation="4dp"
-                app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent">
-
-                <ImageButton
-                    android:id="@+id/BtnPerfil"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:background="@android:color/transparent"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:contentDescription="@string/desc_perfil"
-                    android:scaleType="centerCrop"
-                    android:src="@drawable/perfil" />
-
-            </androidx.cardview.widget.CardView>
-
-        </androidx.constraintlayout.widget.ConstraintLayout>
-
-    </androidx.cardview.widget.CardView>
 
     <!-- ================= BUSCADOR ================= -->
 
     <androidx.cardview.widget.CardView
         android:id="@+id/cardBuscar"
+        style="@style/HachiTarjeta"
         android:layout_width="0dp"
-        android:layout_height="48dp"
-        android:layout_marginStart="10dp"
-        android:layout_marginTop="4dp"
-        android:layout_marginEnd="8dp"
-        app:cardBackgroundColor="#FFFFFF"
-        app:cardCornerRadius="12dp"
-        app:cardElevation="3dp"
+        android:layout_height="@dimen/hachi_campo_altura"
+        android:layout_marginStart="@dimen/hachi_espacio_md"
+        android:layout_marginTop="@dimen/hachi_espacio_xs"
+        android:layout_marginEnd="@dimen/hachi_espacio_sm"
+        app:cardBackgroundColor="@color/hachi_superficie"
         app:layout_constraintTop_toBottomOf="@id/header"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toStartOf="@id/btnFiltro">
@@ -111,30 +43,28 @@
             android:layout_height="match_parent"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp">
+            android:paddingStart="@dimen/hachi_espacio_md"
+            android:paddingEnd="@dimen/hachi_espacio_md">
 
             <ImageView
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:contentDescription="@string/desc_buscar"
+                android:layout_width="@dimen/hachi_icono_normal"
+                android:layout_height="@dimen/hachi_icono_normal"
+                android:importantForAccessibility="no"
                 android:src="@android:drawable/ic_menu_search"
-                app:tint="#94765C" />
+                app:tint="@color/hachi_texto_secundario" />
 
             <EditText
                 android:id="@+id/txtBuscar"
+                style="@style/HachiCampoTexto"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:layout_marginStart="10dp"
+                android:layout_marginStart="@dimen/hachi_espacio_sm"
                 android:autofillHints="none"
                 android:background="@android:color/transparent"
                 android:hint="@string/hint_buscar_reporte"
                 android:inputType="text"
-                android:singleLine="true"
-                android:textColor="#1A1A1A"
-                android:textColorHint="#777777"
-                android:textSize="14sp" />
+                android:singleLine="true" />
 
         </LinearLayout>
 
@@ -144,24 +74,26 @@
 
     <androidx.cardview.widget.CardView
         android:id="@+id/btnFiltro"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:layout_marginEnd="10dp"
-        app:cardBackgroundColor="#FFFFFF"
-        app:cardCornerRadius="12dp"
-        app:cardElevation="3dp"
+        style="@style/HachiTarjeta"
+        android:layout_width="@dimen/hachi_campo_altura"
+        android:layout_height="@dimen/hachi_campo_altura"
+        android:layout_marginEnd="@dimen/hachi_espacio_md"
+        app:cardBackgroundColor="@color/hachi_superficie"
         app:layout_constraintTop_toTopOf="@id/cardBuscar"
         app:layout_constraintBottom_toBottomOf="@id/cardBuscar"
         app:layout_constraintEnd_toEndOf="parent">
 
         <ImageButton
             android:id="@+id/btnClasificar"
+            style="@style/HachiBotonIcono"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:background="?attr/selectableItemBackground"
+            android:padding="@dimen/hachi_espacio_md"
             android:contentDescription="Filtrar reportes"
+            android:scaleType="fitCenter"
             android:src="@android:drawable/ic_menu_sort_by_size"
-            app:tint="#70451F" />
+            app:tint="@color/hachi_boton_principal" />
 
     </androidx.cardview.widget.CardView>
 
@@ -169,34 +101,30 @@
 
     <TextView
         android:id="@+id/tvTituloReportes"
+        style="@style/HachiSubtitulo"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
-        android:layout_marginEnd="12dp"
-        android:layout_marginTop="12dp"
+        android:layout_marginStart="@dimen/hachi_margen_pantalla"
+        android:layout_marginEnd="@dimen/hachi_margen_pantalla"
+        android:layout_marginTop="@dimen/hachi_espacio_lg"
         android:text="Reportes de mascotas"
-        android:textColor="#2D1A00"
-        android:textSize="18sp"
-        android:textStyle="bold"
         app:layout_constraintTop_toBottomOf="@id/cardBuscar"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
     <!-- ================= CUADRÍCULA DE REPORTES ================= -->
 
-    <!-- ================= MENÚ INFERIOR ================= -->
-
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recyclerReportes"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:layout_marginTop="6dp"
-        android:layout_marginBottom="6dp"
+        android:layout_marginTop="@dimen/hachi_espacio_sm"
+        android:layout_marginBottom="@dimen/hachi_espacio_sm"
         android:clipToPadding="false"
-        android:paddingStart="4dp"
-        android:paddingTop="2dp"
-        android:paddingEnd="4dp"
-        android:paddingBottom="8dp"
+        android:paddingStart="@dimen/hachi_espacio_sm"
+        android:paddingTop="@dimen/hachi_espacio_xs"
+        android:paddingEnd="@dimen/hachi_espacio_sm"
+        android:paddingBottom="@dimen/hachi_espacio_sm"
         android:scrollbars="none"
         app:layout_constraintBottom_toTopOf="@id/bottomContainer"
         app:layout_constraintEnd_toEndOf="parent"
@@ -206,7 +134,9 @@
         app:layout_constraintVertical_bias="0.009"
         tools:layoutManager="androidx.recyclerview.widget.GridLayoutManager"
         tools:listitem="@layout/item_reporte"
-        tools:spanCount="3" />
+        tools:spanCount="2" />
+
+    <!-- ================= MENÚ INFERIOR ================= -->
 
     <include
         android:id="@+id/bottomContainer"
@@ -221,4 +151,3 @@
         app:layout_constraintEnd_toEndOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
-
