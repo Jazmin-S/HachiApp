@@ -19,6 +19,7 @@ import com.example.hachiapp.models.Conversacion
 import com.example.hachiapp.models.Mensaje
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import android.view.View
 
 class ActivityMensajes : AppCompatActivity() {
 
@@ -38,7 +39,9 @@ class ActivityMensajes : AppCompatActivity() {
         setContentView(R.layout.activity_mensajes)
 
         // Marca visual del menú (aquí se usa "alertas" porque chat está dentro de esa sección)
-        marcarMenuActivo("alertas")
+        // ================= MENÚ INFERIOR =================
+
+        MenuInferior.configurar(this, "alertas")
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -69,27 +72,30 @@ class ActivityMensajes : AppCompatActivity() {
 
         cargarConversaciones()
 
-        // ================= NAVBAR =================
+        // ================= REGRESAR A NOTIFICACIONES =================
 
-        findViewById<LinearLayout>(R.id.BtnInicio).setOnClickListener {
-            startActivity(Intent(this, ActivityInicio::class.java))
+        val regresarNotificaciones = View.OnClickListener {
+
+            val intent = Intent(this, ActivityAlertas::class.java)
+
+            intent.addFlags(
+                Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP
+            )
+
+            startActivity(intent)
+
+            overridePendingTransition(
+                android.R.anim.fade_in,
+                android.R.anim.fade_out
+            )
         }
 
-        findViewById<LinearLayout>(R.id.BtnMapa).setOnClickListener {
-            startActivity(Intent(this, ActivityMapa::class.java))
-        }
+        findViewById<TextView>(R.id.btnNotificacion)
+            .setOnClickListener(regresarNotificaciones)
 
-        findViewById<LinearLayout>(R.id.BtnAlertas).setOnClickListener {
-            startActivity(Intent(this, ActivityAlertas::class.java))
-        }
-
-        findViewById<LinearLayout>(R.id.BtnHistorial).setOnClickListener {
-            startActivity(Intent(this, ActivityHistorial::class.java))
-        }
-
-        findViewById<LinearLayout>(R.id.BtnReporte).setOnClickListener {
-            startActivity(Intent(this, ActivityRegistro::class.java))
-        }
+        findViewById<LinearLayout>(R.id.BtnAlertas)
+            .setOnClickListener(regresarNotificaciones)
 
         // ================= FOTO DE PERFIL =================
 
@@ -179,32 +185,5 @@ class ActivityMensajes : AppCompatActivity() {
 
                 adapter.notifyDataSetChanged()
             }
-    }
-
-    // ================= MENÚ ACTIVO =================
-    private fun marcarMenuActivo(seccion: String) {
-
-        val inicio = findViewById<LinearLayout>(R.id.BtnInicio)
-        val mapa = findViewById<LinearLayout>(R.id.BtnMapa)
-        val alertas = findViewById<LinearLayout>(R.id.BtnAlertas)
-        val historial = findViewById<LinearLayout>(R.id.BtnHistorial)
-        val reporte = findViewById<LinearLayout>(R.id.BtnReporte)
-
-        val normalColor = getColor(android.R.color.transparent)
-        val activoColor = getColor(R.color.menu_activo)
-
-        inicio.setBackgroundColor(normalColor)
-        mapa.setBackgroundColor(normalColor)
-        alertas.setBackgroundColor(normalColor)
-        historial.setBackgroundColor(normalColor)
-        reporte.setBackgroundColor(normalColor)
-
-        when (seccion) {
-            "inicio" -> inicio.setBackgroundColor(activoColor)
-            "mapa" -> mapa.setBackgroundColor(activoColor)
-            "alertas" -> alertas.setBackgroundColor(activoColor)
-            "historial" -> historial.setBackgroundColor(activoColor)
-            "reporte" -> reporte.setBackgroundColor(activoColor)
-        }
     }
 }
