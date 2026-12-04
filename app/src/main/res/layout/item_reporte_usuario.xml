@@ -15,31 +15,35 @@
         android:layout_height="wrap_content"
         android:padding="14dp">
 
-        <!-- Foto de la mascota -->
+        <!-- FOTO DE LA MASCOTA -->
+
         <ImageView
             android:id="@+id/imgHistorialMascota"
             android:layout_width="77dp"
             android:layout_height="72dp"
             android:scaleType="centerCrop"
             android:src="@drawable/foto"
+            android:contentDescription="Fotografía de la mascota"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
-        <!-- Nombre de la Mascota -->
+        <!-- NOMBRE DE LA MASCOTA -->
+
         <TextView
             android:id="@+id/txtHistorialNombre"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="16dp"
             android:text="Nombre Mascota"
-            android:textColor="#2d1a00"
+            android:textColor="#2D1A00"
             android:textSize="18sp"
             android:textStyle="bold"
             app:layout_constraintStart_toEndOf="@id/imgHistorialMascota"
             app:layout_constraintEnd_toStartOf="@id/txtHistorialEstado"
             app:layout_constraintTop_toTopOf="@id/imgHistorialMascota" />
 
-        <!-- Fecha de creación del reporte -->
+        <!-- FECHA DEL REPORTE -->
+
         <TextView
             android:id="@+id/txtHistorialFecha"
             android:layout_width="0dp"
@@ -47,13 +51,14 @@
             android:layout_marginStart="16dp"
             android:layout_marginTop="4dp"
             android:text="Creado: 12/05/2026"
-            android:textColor="#6b4c2a"
+            android:textColor="#6B4C2A"
             android:textSize="13sp"
             app:layout_constraintStart_toEndOf="@id/imgHistorialMascota"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toBottomOf="@id/txtHistorialNombre" />
 
-        <!-- Ubicación de referencia -->
+        <!-- UBICACIÓN -->
+
         <TextView
             android:id="@+id/txtHistorialUbicacion"
             android:layout_width="0dp"
@@ -67,7 +72,8 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toBottomOf="@id/txtHistorialFecha" />
 
-        <!-- Estado del Reporte -->
+        <!-- ESTADO DEL REPORTE -->
+
         <TextView
             android:id="@+id/txtHistorialEstado"
             android:layout_width="wrap_content"
@@ -81,7 +87,8 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="@id/imgHistorialMascota" />
 
-        <!-- Separación entre información y botón -->
+        <!-- SEPARACIÓN ENTRE INFORMACIÓN Y BOTONES -->
+
         <androidx.constraintlayout.widget.Barrier
             android:id="@+id/barrierHistorial"
             android:layout_width="wrap_content"
@@ -90,10 +97,12 @@
             app:constraint_referenced_ids="imgHistorialMascota,txtHistorialUbicacion,txtHistorialEstado" />
 
         <!-- BOTÓN EDITAR REPORTE -->
+
         <Button
             android:id="@+id/btnEditarReporte"
             android:layout_width="0dp"
-            android:layout_height="48dp"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
             android:layout_marginTop="12dp"
             android:backgroundTint="#EDD5B7"
             android:text="Editar reporte"
@@ -102,7 +111,24 @@
             android:textSize="14sp"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/barrierHistorial"
+            app:layout_constraintTop_toBottomOf="@id/barrierHistorial" />
+
+        <!-- BOTÓN CAMBIAR ESTADO -->
+
+        <Button
+            android:id="@+id/btnCambiarEstado"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:layout_marginTop="4dp"
+            android:backgroundTint="@color/hachi_boton_avistamiento"
+            android:text="Cambiar estado"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/btnEditarReporte"
             app:layout_constraintBottom_toBottomOf="parent" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>

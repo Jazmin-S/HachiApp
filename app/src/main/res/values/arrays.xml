@@ -24,4 +24,12 @@
         <item>Visto</item>
     </string-array>
 
+    <!-- Estados permitidos al editar un reporte -->
+    <string-array name="estados_mascota_edicion">
+        <item>Estado</item>
+        <item>Perdido</item>
+        <item>Visto</item>
+        <item>Encontrado</item>
+    </string-array>
+
 </resources>

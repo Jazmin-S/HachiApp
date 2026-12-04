@@ -314,7 +314,20 @@ class ActivityRegistroReporte : AppCompatActivity() {
         btnGuardar = findViewById(R.id.btnRealizarReporte)
 
         configurarMenu(spinnerTipoMascota, R.array.tipos_mascota, "Selecciona el tipo")
-        configurarMenu(spinnerEstado, R.array.estados_mascota, "Selecciona el estado")
+
+        // Seleccionar los estados según el modo del formulario
+                val estadosDisponibles = if (modoEdicion) {
+                    R.array.estados_mascota_edicion
+                } else {
+                    R.array.estados_mascota
+                }
+
+                configurarMenu(
+                    spinnerEstado,
+                    estadosDisponibles,
+                    "Selecciona el estado"
+                )
+
         if (!modoEdicion && savedInstanceState == null) {
             seleccionarOpcion(spinnerEstado, "Perdido")
         }
@@ -441,6 +454,20 @@ class ActivityRegistroReporte : AppCompatActivity() {
             val tipoMascota = spinnerTipoMascota.selectedItem?.toString().orEmpty()
             val edadMascota = spinnerEdad.selectedItem?.toString().orEmpty()
             val estadoMascota = spinnerEstado.selectedItem?.toString().orEmpty()
+
+
+            // Validar los estados permitidos al crear un reporte
+                        if (!modoEdicion && estadoMascota !in listOf("Perdido", "Visto")) {
+
+                            DialogosHachi.advertencia(
+                                this,
+                                "Estado no válido",
+                                "Un nuevo reporte debe tener el estado Perdido o Visto."
+                            )
+
+                            return@setOnClickListener
+                        }
+
 
             // Validar cada campo por separado para indicar qué falta.
             val campoFaltante = when {

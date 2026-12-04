@@ -35,7 +35,7 @@
     <string name="nav_inicio">Inicio</string>
     <string name="nav_mapa">Mapa</string>
     <string name="nav_alertas">Alertas</string>
-    <string name="nav_historial">Historial</string>
+    <string name="nav_historial">Mis reportes</string>
 
     <!-- Accessibility Descriptions -->
     <string name="desc_perfil">Foto de perfil</string>
@@ -73,7 +73,7 @@
     <string name="desc_perrito">Imagen de perrito decorativa</string>
 
     <!-- Historial Activity Strings -->
-    <string name="historial_titulo">Historial de reportes</string>
+    <string name="historial_titulo">Mis reportes</string>
     <string name="lbl_nombre">Nombre: </string>
     <string name="lbl_raza">Raza: </string>
     <string name="lbl_estado">Estado: </string>

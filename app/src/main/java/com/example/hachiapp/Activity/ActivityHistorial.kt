@@ -1,11 +1,14 @@
+
 package com.example.hachiapp.Activity
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
 import android.widget.ImageButton
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.cardview.widget.CardView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -23,10 +26,13 @@ class ActivityHistorial : AppCompatActivity() {
     // Repositorio de reportes
     private val reporteRepository = ReporteRepository()
 
-    // Adaptador del historial
+    // Adaptador de mis reportes
     private lateinit var historialAdapter: HistorialReportesAdapter
 
     private lateinit var recyclerView: RecyclerView
+
+    // Tarjeta para usuarios sin publicaciones
+    private lateinit var cardSinReportes: CardView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -35,7 +41,7 @@ class ActivityHistorial : AppCompatActivity() {
 
         setContentView(R.layout.activity_historial)
 
-        // ================= NUEVO MENÚ INFERIOR =================
+        // ================= MENÚ INFERIOR =================
 
         MenuInferior.configurar(this, "historial")
 
@@ -68,6 +74,12 @@ class ActivityHistorial : AppCompatActivity() {
         historialAdapter = HistorialReportesAdapter()
 
         recyclerView.adapter = historialAdapter
+
+        // ================= TARJETA SIN REPORTES =================
+
+        cardSinReportes = findViewById(R.id.cardSinReportes)
+
+        cardSinReportes.visibility = View.GONE
 
         // ================= FOTO DE PERFIL =================
 
@@ -114,21 +126,24 @@ class ActivityHistorial : AppCompatActivity() {
         }
     }
 
-    // ================= ACTUALIZAR HISTORIAL =================
+    // ================= ACTUALIZAR MIS REPORTES =================
 
     override fun onResume() {
         super.onResume()
 
         // Actualizar los reportes al regresar a esta pantalla.
         // Permite visualizar los cambios después de editar
-        // un reporte existente.
+        // una publicación existente.
 
         cargarHistorial()
     }
 
-    // ================= CARGAR HISTORIAL =================
+    // ================= CARGAR MIS REPORTES =================
 
     private fun cargarHistorial() {
+
+        // Ocultar el mensaje mientras se cargan los datos
+        cardSinReportes.visibility = View.GONE
 
         reporteRepository.obtenerReportesUsuario(
 
@@ -139,19 +154,32 @@ class ActivityHistorial : AppCompatActivity() {
 
                 if (listaReportes.isEmpty()) {
 
-                    Toast.makeText(
-                        this,
-                        "No tienes reportes realizados",
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    // Ocultar la lista
+                    recyclerView.visibility = View.GONE
+
+                    // Mostrar el mensaje de publicaciones vacías
+                    cardSinReportes.visibility = View.VISIBLE
+
+                } else {
+
+                    // Mostrar los reportes del usuario
+                    recyclerView.visibility = View.VISIBLE
+
+                    // Ocultar el mensaje de publicaciones vacías
+                    cardSinReportes.visibility = View.GONE
                 }
             },
 
             onError = { excepcion ->
 
+                // Un error de carga no significa
+                // que el usuario no tenga reportes.
+
+                cardSinReportes.visibility = View.GONE
+
                 Toast.makeText(
                     this,
-                    "Error al cargar historial: ${excepcion.message}",
+                    "Error al cargar mis reportes: ${excepcion.message}",
                     Toast.LENGTH_LONG
                 ).show()
             }
