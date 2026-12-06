@@ -31,11 +31,11 @@
         android:layout_height="@dimen/hachi_campo_altura"
         android:layout_marginStart="@dimen/hachi_espacio_md"
         android:layout_marginTop="@dimen/hachi_espacio_xs"
-        android:layout_marginEnd="@dimen/hachi_espacio_sm"
         app:cardBackgroundColor="@color/hachi_superficie"
         app:layout_constraintTop_toBottomOf="@id/header"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toStartOf="@id/btnFiltro">
+        app:layout_constraintEnd_toEndOf="parent"
+        android:layout_marginEnd="@dimen/hachi_espacio_md">
 
         <LinearLayout
             android:id="@+id/LYBusqueda"
@@ -72,30 +72,86 @@
 
     <!-- ================= FILTRO ================= -->
 
-    <androidx.cardview.widget.CardView
-        android:id="@+id/btnFiltro"
-        style="@style/HachiTarjeta"
-        android:layout_width="@dimen/hachi_campo_altura"
-        android:layout_height="@dimen/hachi_campo_altura"
-        android:layout_marginEnd="@dimen/hachi_espacio_md"
-        app:cardBackgroundColor="@color/hachi_superficie"
-        app:layout_constraintTop_toTopOf="@id/cardBuscar"
-        app:layout_constraintBottom_toBottomOf="@id/cardBuscar"
+
+    <!-- ================= FILTROS ================= -->
+
+    <HorizontalScrollView
+        android:id="@+id/contenedorFiltros"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="12dp"
+        android:layout_marginTop="8dp"
+        android:scrollbars="none"
+        app:layout_constraintTop_toBottomOf="@id/cardBuscar"
+        app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 
-        <ImageButton
-            android:id="@+id/btnClasificar"
-            style="@style/HachiBotonIcono"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:background="?attr/selectableItemBackground"
-            android:padding="@dimen/hachi_espacio_md"
-            android:contentDescription="Filtrar reportes"
-            android:scaleType="fitCenter"
-            android:src="@android:drawable/ic_menu_sort_by_size"
-            app:tint="@color/hachi_boton_principal" />
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/grupoFiltros"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:singleLine="true"
+            app:singleSelection="true"
+            app:selectionRequired="true"
+            app:checkedChip="@id/filtroTodos"
+            app:chipSpacingHorizontal="6dp">
 
-    </androidx.cardview.widget.CardView>
+            <com.google.android.material.chip.Chip
+                android:id="@+id/filtroTodos"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Todos"
+                android:textColor="@color/filtro_texto"
+                android:checkable="true"
+                app:chipBackgroundColor="@color/filtro_fondo"
+                app:chipCornerRadius="24dp"
+                app:chipStrokeWidth="0dp"
+                app:checkedIconVisible="false" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/filtroPerdido"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Perdido"
+                android:textColor="@color/filtro_texto"
+                android:checkable="true"
+                app:chipBackgroundColor="@color/filtro_fondo"
+                app:chipCornerRadius="24dp"
+                app:chipStrokeWidth="0dp"
+                app:checkedIconVisible="false" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/filtroVisto"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Visto"
+                android:textColor="@color/filtro_texto"
+                android:checkable="true"
+                app:chipBackgroundColor="@color/filtro_fondo"
+                app:chipCornerRadius="24dp"
+                app:chipStrokeWidth="0dp"
+                app:checkedIconVisible="false" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/filtroEncontrado"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Encontrado"
+                android:textColor="@color/filtro_texto"
+                android:checkable="true"
+                app:chipBackgroundColor="@color/filtro_fondo"
+                app:chipCornerRadius="24dp"
+                app:chipStrokeWidth="0dp"
+                app:checkedIconVisible="false" />
+
+        </com.google.android.material.chip.ChipGroup>
+
+    </HorizontalScrollView>
+
 
     <!-- ================= TÍTULO DE REPORTES ================= -->
 
@@ -108,7 +164,7 @@
         android:layout_marginEnd="@dimen/hachi_margen_pantalla"
         android:layout_marginTop="@dimen/hachi_espacio_lg"
         android:text="Reportes de mascotas"
-        app:layout_constraintTop_toBottomOf="@id/cardBuscar"
+        app:layout_constraintTop_toBottomOf="@id/contenedorFiltros"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
@@ -134,7 +190,7 @@
         app:layout_constraintVertical_bias="0.009"
         tools:layoutManager="androidx.recyclerview.widget.GridLayoutManager"
         tools:listitem="@layout/item_reporte"
-        tools:spanCount="2" />
+        tools:spanCount="3" />
 
     <!-- ================= MENÚ INFERIOR ================= -->
 

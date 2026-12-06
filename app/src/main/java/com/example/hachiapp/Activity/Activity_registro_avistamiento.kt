@@ -19,7 +19,13 @@ import com.example.hachiapp.BD.ReporteRepository
 import com.example.hachiapp.R
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
-
+import android.view.View
+import com.google.android.gms.maps.GoogleMap
+import com.google.android.gms.maps.GoogleMapOptions
+import com.google.android.gms.maps.SupportMapFragment
+import com.google.android.gms.maps.CameraUpdateFactory
+import com.google.android.gms.maps.model.LatLng
+import com.google.android.gms.maps.model.MarkerOptions
 class Activity_registro_avistamiento : AppCompatActivity() {
 
     // Código de retorno para obtener datos desde el mapa (ubicación seleccionada)
@@ -29,6 +35,9 @@ class Activity_registro_avistamiento : AppCompatActivity() {
     private var latitud = 0.0
     private var longitud = 0.0
     private var direccion = ""
+
+    // Vista previa del mapa
+    private var mapaPreview: GoogleMap? = null
 
     // Datos del reporte recibido desde otra Activity
     private var reporteId = ""
@@ -80,6 +89,13 @@ class Activity_registro_avistamiento : AppCompatActivity() {
         }
 
         initViews()
+        setupListeners()
+        configurarMapaPreview()
+
+        findViewById<View>(R.id.btnCambiarUbicacion)
+            .setOnClickListener {
+                cardMapa.performClick()
+            }
 
         // Datos recibidos desde pantalla anterior (detalle del reporte)
         reporteId = intent.getStringExtra("reporteId") ?: ""
@@ -127,21 +143,42 @@ class Activity_registro_avistamiento : AppCompatActivity() {
     }
 
     // Resultado del mapa con ubicación seleccionada
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+
+    override fun onActivityResult(
+        requestCode: Int,
+        resultCode: Int,
+        data: Intent?
+    ) {
+
         super.onActivityResult(requestCode, resultCode, data)
 
-        if (requestCode == MAPS_REQUEST_CODE && resultCode == RESULT_OK && data != null) {
+        if (requestCode == MAPS_REQUEST_CODE &&
+            resultCode == RESULT_OK &&
+            data != null
+        ) {
 
             latitud = data.getDoubleExtra("latitud", 0.0)
+
             longitud = data.getDoubleExtra("longitud", 0.0)
+
             direccion = data.getStringExtra("direccion") ?: ""
 
-            // Se muestra dirección si existe, si no solo estado genérico
-            tvDireccion.text = if (direccion.isNotEmpty()) direccion else "Ubicación fijada"
+            // Mostrar dirección seleccionada
+
+            tvDireccion.text = if (direccion.isNotEmpty()) {
+                direccion
+            } else {
+                "Ubicación fijada"
+            }
 
             tvDireccion.setTextColor(Color.BLACK)
+
+            // Actualizar vista previa del mapa
+
+            actualizarMapaPreview()
         }
     }
+
 
     // =========================
     // VALIDACIÓN PRINCIPAL
@@ -280,4 +317,73 @@ class Activity_registro_avistamiento : AppCompatActivity() {
             }
         )
     }
+
+    private fun configurarMapaPreview() {
+
+        val existente = supportFragmentManager
+            .findFragmentById(R.id.mapaVistaPrevia)
+                as? SupportMapFragment
+
+        val fragmento = existente ?: SupportMapFragment.newInstance(
+            GoogleMapOptions()
+                .liteMode(true)
+                .mapToolbarEnabled(false)
+        ).also {
+            supportFragmentManager.beginTransaction()
+                .replace(R.id.mapaVistaPrevia, it)
+                .commitNow()
+        }
+
+        fragmento.getMapAsync { mapa ->
+
+            mapaPreview = mapa
+
+            mapa.uiSettings.isMapToolbarEnabled = false
+
+            mapa.setOnMapClickListener {
+                cardMapa.performClick()
+            }
+
+            mapa.setOnMarkerClickListener {
+                cardMapa.performClick()
+                true
+            }
+
+            actualizarMapaPreview()
+        }
+    }
+
+    private fun actualizarMapaPreview() {
+
+        val seleccionada = latitud != 0.0 && longitud != 0.0
+
+        findViewById<View>(R.id.mapaVistaPrevia).visibility =
+            if (seleccionada) View.VISIBLE else View.INVISIBLE
+
+        findViewById<View>(R.id.mapTouchContainer).visibility =
+            if (seleccionada) View.GONE else View.VISIBLE
+
+        findViewById<View>(R.id.btnCambiarUbicacion).visibility =
+            if (seleccionada) View.VISIBLE else View.GONE
+
+        if (!seleccionada) return
+
+        val punto = LatLng(latitud, longitud)
+
+        mapaPreview?.apply {
+
+            clear()
+
+            addMarker(
+                MarkerOptions()
+                    .position(punto)
+                    .title("Ubicación del avistamiento")
+            )
+
+            moveCamera(
+                CameraUpdateFactory.newLatLngZoom(punto, 16f)
+            )
+        }
+    }
+
 }

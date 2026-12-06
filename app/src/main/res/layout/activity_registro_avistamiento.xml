@@ -171,6 +171,7 @@
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
+
                     <androidx.cardview.widget.CardView
                         android:id="@+id/cardMapaAvistamiento"
                         android:layout_width="match_parent"
@@ -179,37 +180,73 @@
                         app:cardCornerRadius="14dp"
                         app:cardElevation="4dp">
 
-                        <LinearLayout
-                            android:id="@+id/mapTouchContainer"
+                        <FrameLayout
                             android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:background="#EDEDED"
-                            android:gravity="center"
-                            android:orientation="vertical">
+                            android:layout_height="match_parent">
 
-                            <ImageView
-                                android:layout_width="50dp"
-                                android:layout_height="50dp"
-                                android:src="@drawable/ic_location_on_24"
-                                app:tint="#D79149" />
+                            <!-- Vista previa del mapa -->
+
+                            <androidx.fragment.app.FragmentContainerView
+                                android:id="@+id/mapaVistaPrevia"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:visibility="invisible" />
+
+                            <!-- Contenido cuando no hay ubicación -->
+
+                            <LinearLayout
+                                android:id="@+id/mapTouchContainer"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:background="#EDEDED"
+                                android:gravity="center"
+                                android:orientation="vertical"
+                                android:clickable="false">
+
+                                <ImageView
+                                    android:layout_width="50dp"
+                                    android:layout_height="50dp"
+                                    android:src="@drawable/ic_location_on_24"
+                                    app:tint="#D79149" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="8dp"
+                                    android:text="Marcar en el mapa"
+                                    android:textColor="#333333"
+                                    android:textSize="16sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Toca para seleccionar la ubicación"
+                                    android:textColor="#777777"
+                                    android:textSize="12sp" />
+
+                            </LinearLayout>
+
+                            <!-- Cambiar ubicación seleccionada -->
 
                             <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="8dp"
-                                android:text="Marcar en el mapa"
-                                android:textColor="#333333"
-                                android:textSize="16sp"
-                                android:textStyle="bold" />
+                                android:id="@+id/btnCambiarUbicacion"
+                                android:layout_width="match_parent"
+                                android:layout_height="40dp"
+                                android:layout_gravity="bottom"
+                                android:gravity="center"
+                                android:background="#FFF6EC"
+                                android:text="Cambiar ubicación"
+                                android:textColor="#70451F"
+                                android:textStyle="bold"
+                                android:visibility="gone"
+                                android:clickable="true"
+                                android:focusable="true" />
 
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Toca para abrir la selección de zona"
-                                android:textColor="#888888"
-                                android:textSize="12sp" />
-                        </LinearLayout>
+                        </FrameLayout>
+
                     </androidx.cardview.widget.CardView>
+
 
                     <androidx.cardview.widget.CardView
                         android:layout_width="match_parent"

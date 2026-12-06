@@ -16,6 +16,8 @@ import com.example.hachiapp.models.Mensaje
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
+import com.example.hachiapp.BD.LecturasHachi
 import android.net.Uri
 import androidx.activity.result.contract.ActivityResultContracts
 import com.cloudinary.android.callback.UploadCallback
@@ -31,6 +33,7 @@ class ActivityChat : AppCompatActivity() {
     private lateinit var adapter: MensajeAdapter
 
     private val listaMensajes = mutableListOf<Mensaje>()
+    private var escuchaMensajes: ListenerRegistration? = null
 
     // Datos del chat (receptor = dueño de la mascota / reporte asociado)
     private var receptorId = ""
@@ -79,8 +82,6 @@ class ActivityChat : AppCompatActivity() {
         // Crea mensaje inicial si el chat aún no tiene conversación
         verificarChatVacio()
 
-        // Escucha mensajes en tiempo real
-        cargarMensajes()
 
         val etMensaje = findViewById<EditText>(R.id.etMensaje)
 
@@ -124,10 +125,23 @@ class ActivityChat : AppCompatActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        cargarMensajes()
+    }
+
+    override fun onStop() {
+        escuchaMensajes?.remove()
+        escuchaMensajes = null
+        super.onStop()
+    }
+
     // ================= CARGA EN TIEMPO REAL =================
     private fun cargarMensajes() {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
+        if (reporteId.isBlank() || receptorId.isBlank()) return
 
-        firestore.collection("mensajes")
+        escuchaMensajes = firestore.collection("mensajes")
             .whereEqualTo("reporteId", reporteId)
             .orderBy("fecha")
             .addSnapshotListener { snapshots, e ->
@@ -143,7 +157,17 @@ class ActivityChat : AppCompatActivity() {
                 snapshots?.documents?.forEach { doc ->
                     val mensaje = doc.toObject(Mensaje::class.java)
                     if (mensaje != null) {
-                        listaMensajes.add(mensaje)
+                        val recibido = mensaje.remitenteId == receptorId &&
+                                mensaje.destinatarioId == uid
+                        val enviado = mensaje.remitenteId == uid &&
+                                mensaje.destinatarioId == receptorId
+
+                        if (recibido || enviado) {
+                            listaMensajes.add(mensaje)
+                        }
+                        if (recibido) {
+                            LecturasHachi.marcarLeida(this, "mensaje", doc.id)
+                        }
                     }
                 }
 

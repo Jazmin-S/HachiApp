@@ -73,8 +73,11 @@ class ReporteAdapter(
         val contexto = holder.itemView.context
 
         // Nombre de la mascota
-        holder.txtNombre.text =
+        holder.txtNombre.text = if (reporte.esAvistamiento) {
+            "Avistamiento: ${reporte.nombreMascota}"
+        } else {
             reporte.nombreMascota.ifBlank { "Sin nombre" }
+        }
 
         // Fecha del reporte
         holder.txtFecha.text = reporte.fechaExtravio
@@ -166,7 +169,8 @@ class ReporteAdapter(
         // ================= REGISTRAR AVISTAMIENTO =================
 
         val permiteAvistamiento =
-            estado == "perdido" || estado == "visto"
+            !reporte.esAvistamiento &&
+                    (estado == "perdido" || estado == "visto")
 
         // Mostrar el botón únicamente cuando
         // la mascota está perdida o ha sido vista.

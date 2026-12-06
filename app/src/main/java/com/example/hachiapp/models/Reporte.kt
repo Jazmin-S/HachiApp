@@ -24,4 +24,5 @@ data class Reporte(
     val longitud: Double = 0.0,
     val imagenesUrl: List<String> = emptyList(),
     val fechaPublicacion: Timestamp? = null,
+    @get:Exclude val esAvistamiento: Boolean = false,
 ) : Serializable

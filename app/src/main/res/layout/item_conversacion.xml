@@ -1,26 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
-
 <androidx.cardview.widget.CardView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/cardConversacion"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="10dp"
-    app:cardBackgroundColor="#FFF6EC"
+    android:foreground="?attr/selectableItemBackground"
     app:cardCornerRadius="18dp"
-    app:cardElevation="4dp">
+    app:cardElevation="3dp"
+    app:cardBackgroundColor="@color/hachi_superficie">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
+        android:minHeight="94dp"
         android:orientation="horizontal"
-        android:padding="14dp">
+        android:padding="12dp">
 
-        <ImageView
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:src="@drawable/perfil"/>
+        <androidx.cardview.widget.CardView
+            android:layout_width="66dp"
+            android:layout_height="66dp"
+            app:cardCornerRadius="13dp"
+            app:cardElevation="0dp"
+            app:cardBackgroundColor="@color/hachi_secundario">
+
+            <ImageView
+                android:id="@+id/imgConversacion"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop"
+                android:contentDescription="Foto de la mascota" />
+
+        </androidx.cardview.widget.CardView>
 
         <LinearLayout
             android:layout_width="0dp"
@@ -31,25 +44,41 @@
 
             <TextView
                 android:id="@+id/txtNombre"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:textColor="@color/hachi_texto_principal"
+                android:textSize="16sp"
                 android:textStyle="bold"
-                android:textSize="15sp"
-                android:textColor="#000000"/>
+                android:maxLines="2"
+                android:ellipsize="end" />
 
             <TextView
                 android:id="@+id/txtUltimoMensaje"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:textColor="@color/hachi_texto_secundario"
+                android:textSize="13sp"
+                android:maxLines="3"
+                android:ellipsize="end" />
+
+            <TextView
+                android:id="@+id/txtFechaConversacion"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textSize="13sp"
-                android:textColor="#555555"/>
+                android:layout_marginTop="5dp"
+                android:textColor="@color/hachi_texto_secundario"
+                android:textSize="12sp" />
 
         </LinearLayout>
 
-        <ImageView
-            android:layout_width="20dp"
-            android:layout_height="20dp"
-            android:src="@android:drawable/ic_media_next"/>
+        <View
+            android:id="@+id/puntoRojoMensaje"
+            android:layout_width="10dp"
+            android:layout_height="10dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/punto_rojo"
+            android:contentDescription="Sin leer" />
 
     </LinearLayout>
 

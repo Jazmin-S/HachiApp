@@ -20,6 +20,9 @@ import com.example.hachiapp.models.Reporte
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.ListenerRegistration
+import com.example.hachiapp.BD.LecturasHachi
+import com.example.hachiapp.models.Mensaje
 
 class ActivityAlertas : AppCompatActivity() {
 
@@ -27,6 +30,10 @@ class ActivityAlertas : AppCompatActivity() {
     private lateinit var adapter: AlertaAdapter
 
     private val listaAlertas = mutableListOf<Alerta>()
+    private val alertasGenerales = mutableListOf<Alerta>()
+    private val alertasMensajes = mutableListOf<Alerta>()
+    private var escuchaAlertas: ListenerRegistration? = null
+    private var escuchaMensajes: ListenerRegistration? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -65,9 +72,25 @@ class ActivityAlertas : AppCompatActivity() {
 
         adapter = AlertaAdapter(listaAlertas) alertaClick@{ alerta ->
 
+            // La lectura pertenece al usuario actual, no a todos los usuarios.
+            LecturasHachi.marcarLeida(this, tipoLectura(alerta), alerta.id)
+            actualizarLista()
+
+            if (alerta.tipo == "mensaje") {
+                if (alerta.remitenteId.isBlank() || alerta.reporteId.isBlank()) return@alertaClick
+                val intent = Intent(this, ActivityChat::class.java)
+                intent.putExtra("reporteId", alerta.reporteId)
+                intent.putExtra("receptorId", alerta.remitenteId)
+                intent.putExtra("nombreMascota", alerta.nombreMascota)
+                startActivity(intent)
+                return@alertaClick
+            }
+
             // ================= ALERTA DE REPORTE =================
 
-            if (alerta.tipo == "reporte") {
+            if (alerta.tipo == "reporte" || alerta.tipo == "actualizacion") {
+
+                if (alerta.reporteId.isBlank()) return@alertaClick
 
                 FirebaseFirestore.getInstance()
                     .collection("reportes")
@@ -178,8 +201,6 @@ class ActivityAlertas : AppCompatActivity() {
 
         recyclerAlertas.adapter = adapter
 
-        // Cargar alertas desde Firebase
-        cargarAlertas()
 
         // ================= PESTAÑAS =================
 
@@ -237,50 +258,90 @@ class ActivityAlertas : AppCompatActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        actualizarLista()
+        cargarAlertas()
+        cargarAlertasMensajes()
+    }
+
+    override fun onStop() {
+        escuchaAlertas?.remove()
+        escuchaMensajes?.remove()
+        escuchaAlertas = null
+        escuchaMensajes = null
+        super.onStop()
+    }
+
+    private fun tipoLectura(alerta: Alerta): String =
+        if (alerta.tipo == "mensaje") "mensaje" else "alerta"
+
+    private fun actualizarLista() {
+        listaAlertas.clear()
+        listaAlertas.addAll((alertasGenerales + alertasMensajes).sortedByDescending {
+            it.fecha?.toDate()?.time ?: 0L
+        })
+        listaAlertas.forEach { alerta ->
+            alerta.leida = LecturasHachi.estaLeida(this, tipoLectura(alerta), alerta.id)
+        }
+        adapter.notifyDataSetChanged()
+    }
+
     // ================= ALERTAS EN TIEMPO REAL =================
-
     private fun cargarAlertas() {
-
-        FirebaseFirestore.getInstance()
+        escuchaAlertas = FirebaseFirestore.getInstance()
             .collection("alertas")
             .orderBy("fecha", Query.Direction.DESCENDING)
             .addSnapshotListener { value, error ->
-
                 if (error != null) {
-
-                    error.printStackTrace()
-
+                    Log.e("ALERTAS", "Error al cargar alertas", error)
                     return@addSnapshotListener
                 }
-
-                listaAlertas.clear()
-
-                Log.d(
-                    "ALERTAS",
-                    "Documentos encontrados: ${value?.size()}"
-                )
-
-                value?.documents?.forEach { document ->
-
-                    val alerta = document.toObject(Alerta::class.java)
-
-                    if (alerta != null) {
-
-                        Log.d(
-                            "ALERTAS",
-                            "${alerta.titulo} - ${alerta.descripcion}"
-                        )
-
-                        listaAlertas.add(alerta)
+                alertasGenerales.clear()
+                value?.documents?.forEach { documento ->
+                    val alerta = documento.toObject(Alerta::class.java)
+                    // Los mensajes se obtienen de su propia colección.
+                    if (alerta != null && alerta.tipo != "mensaje") {
+                        alerta.id = documento.id
+                        alertasGenerales.add(alerta)
                     }
                 }
+                actualizarLista()
+            }
+    }
 
-                Log.d(
-                    "ALERTAS",
-                    "Alertas cargadas: ${listaAlertas.size}"
-                )
-
-                adapter.notifyDataSetChanged()
+    // ================= NOTIFICACIONES DE MENSAJES =================
+    private fun cargarAlertasMensajes() {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
+        escuchaMensajes = FirebaseFirestore.getInstance()
+            .collection("mensajes")
+            .whereEqualTo("destinatarioId", uid)
+            .addSnapshotListener { value, error ->
+                if (error != null) {
+                    Log.e("ALERTAS", "Error al cargar mensajes", error)
+                    return@addSnapshotListener
+                }
+                alertasMensajes.clear()
+                value?.documents?.forEach { documento ->
+                    val mensaje = documento.toObject(Mensaje::class.java)
+                        ?: return@forEach
+                    if (mensaje.remitenteId == uid) return@forEach
+                    val nombre = mensaje.nombreMascota.ifBlank { "Mascota" }
+                    alertasMensajes.add(Alerta(
+                        id = documento.id,
+                        tipo = "mensaje",
+                        titulo = "Nuevo mensaje · $nombre",
+                        descripcion = mensaje.mensaje.ifBlank {
+                            if (mensaje.imagenUrl.isNotBlank()) "Te enviaron una imagen"
+                            else "Tienes un mensaje nuevo"
+                        },
+                        reporteId = mensaje.reporteId,
+                        remitenteId = mensaje.remitenteId,
+                        nombreMascota = nombre,
+                        fecha = mensaje.fecha
+                    ))
+                }
+                actualizarLista()
             }
     }
 }

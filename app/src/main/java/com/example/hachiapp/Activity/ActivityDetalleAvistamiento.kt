@@ -62,7 +62,12 @@ class ActivityDetalleAvistamiento : AppCompatActivity() {
                     false
                 )
 
-                if (desdeMapa) {
+                val desdeInicio = intent.getBooleanExtra(
+                    "desdeInicio",
+                    false
+                )
+
+                if (desdeMapa || desdeInicio) {
 
                     // Regresar directamente al mapa
 

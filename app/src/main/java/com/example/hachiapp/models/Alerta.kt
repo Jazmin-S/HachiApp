@@ -10,6 +10,9 @@ data class Alerta(
     var reporteId: String = "",
     var avistamientoId: String = "",
     var fecha: Timestamp? = null,
-    var leida: Boolean = false
+    var leida: Boolean = false,
+    var id: String = "",
+    var remitenteId: String = "",
+    var nombreMascota: String = ""
 
 )

@@ -19,6 +19,7 @@ import com.example.hachiapp.models.Conversacion
 import com.example.hachiapp.models.Mensaje
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
 import android.view.View
 
 class ActivityMensajes : AppCompatActivity() {
@@ -31,6 +32,7 @@ class ActivityMensajes : AppCompatActivity() {
 
     // Lista final de conversaciones agrupadas (no mensajes individuales)
     private val listaConversaciones = mutableListOf<Conversacion>()
+    private var escuchaConversaciones: ListenerRegistration? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -70,7 +72,6 @@ class ActivityMensajes : AppCompatActivity() {
         recyclerChats.layoutManager = LinearLayoutManager(this)
         recyclerChats.adapter = adapter
 
-        cargarConversaciones()
 
         // ================= REGRESAR A NOTIFICACIONES =================
 
@@ -130,13 +131,25 @@ class ActivityMensajes : AppCompatActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        adapter.notifyDataSetChanged()
+        cargarConversaciones()
+    }
+
+    override fun onStop() {
+        escuchaConversaciones?.remove()
+        escuchaConversaciones = null
+        super.onStop()
+    }
+
     // ================= AGRUPACIÓN DE CONVERSACIONES =================
     private fun cargarConversaciones() {
 
         val uidActual =
             FirebaseAuth.getInstance().currentUser?.uid ?: return
 
-        firestore.collection("mensajes")
+        escuchaConversaciones = firestore.collection("mensajes")
             .orderBy("fecha")
             .addSnapshotListener { snapshots, error ->
 
@@ -144,6 +157,7 @@ class ActivityMensajes : AppCompatActivity() {
 
                 // Mapa para agrupar mensajes por conversación (reporte + usuario)
                 val conversacionesMap = mutableMapOf<String, Conversacion>()
+                val mensajesRecibidos = mutableMapOf<String, MutableList<String>>()
 
                 for (doc in snapshots.documents) {
 
@@ -166,14 +180,21 @@ class ActivityMensajes : AppCompatActivity() {
                     // Clave única por conversación (reporte + usuario)
                     val clave = "${mensaje.reporteId}_$otroUsuario"
 
+                    if (mensaje.destinatarioId == uidActual && mensaje.remitenteId != uidActual) {
+                        mensajesRecibidos.getOrPut(clave) { mutableListOf() }.add(doc.id)
+                    }
+
                     // Se guarda el último mensaje de cada conversación
                     conversacionesMap[clave] = Conversacion(
                         reporteId = mensaje.reporteId,
                         otroUsuarioId = otroUsuario,
                         nombreMascota = mensaje.nombreMascota,
-                        ultimoMensaje = mensaje.mensaje,
+                        ultimoMensaje = mensaje.mensaje.ifBlank {
+                            if (mensaje.imagenUrl.isNotBlank()) "Imagen" else "Mensaje"
+                        },
                         fecha = mensaje.fecha?.toDate()?.time ?: 0L,
-                        ultimoRemitenteId = mensaje.remitenteId
+                        ultimoRemitenteId = mensaje.remitenteId,
+                        idsMensajesRecibidos = mensajesRecibidos[clave]?.toList() ?: emptyList()
                     )
                 }
 

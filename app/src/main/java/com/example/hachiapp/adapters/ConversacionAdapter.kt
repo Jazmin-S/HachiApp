@@ -7,6 +7,12 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import android.widget.ImageView
+import androidx.cardview.widget.CardView
+import com.example.hachiapp.BD.LecturasHachi
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import androidx.recyclerview.widget.RecyclerView
 import com.example.hachiapp.R
 import com.example.hachiapp.models.Conversacion
@@ -24,6 +30,10 @@ class ConversacionAdapter(
     inner class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val tvNombre: TextView = view.findViewById(R.id.txtNombre)
         val tvUltimoMensaje: TextView = view.findViewById(R.id.txtUltimoMensaje)
+        val imagen: ImageView = view.findViewById(R.id.imgConversacion)
+        val puntoRojo: View = view.findViewById(R.id.puntoRojoMensaje)
+        val fecha: TextView = view.findViewById(R.id.txtFechaConversacion)
+        val tarjeta: CardView = view.findViewById(R.id.cardConversacion)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
@@ -35,19 +45,23 @@ class ConversacionAdapter(
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val conv = lista[position]
 
-        // Nombre mostrado en la conversación
-        holder.tvNombre.text = "Dueño de ${conv.nombreMascota}"
+        holder.tvNombre.text = "Chat sobre ${conv.nombreMascota}"
+        holder.tvUltimoMensaje.text = if (conv.ultimoRemitenteId == uidActual)
+            "Tú: ${conv.ultimoMensaje}" else conv.ultimoMensaje
 
-        // 🔥 Diferenciar mensaje enviado vs recibido
-        if (conv.ultimoRemitenteId == uidActual) {
-            holder.tvUltimoMensaje.text = "Tú: ${conv.ultimoMensaje}"
-            holder.tvUltimoMensaje.setTextColor(Color.parseColor("#888888"))
-            holder.tvUltimoMensaje.setTypeface(null, Typeface.NORMAL)
-        } else {
-            holder.tvUltimoMensaje.text = conv.ultimoMensaje
-            holder.tvUltimoMensaje.setTextColor(Color.parseColor("#000000"))
-            holder.tvUltimoMensaje.setTypeface(null, Typeface.BOLD)
+        val sinLeer = conv.idsMensajesRecibidos.any { id ->
+            !LecturasHachi.estaLeida(holder.itemView.context, "mensaje", id)
         }
+
+        holder.tvUltimoMensaje.setTypeface(null, if (sinLeer) Typeface.BOLD else Typeface.NORMAL)
+        holder.tvUltimoMensaje.setTextColor(Color.parseColor(if (sinLeer) "#2D1A00" else "#675443"))
+        holder.puntoRojo.visibility = if (sinLeer) View.VISIBLE else View.INVISIBLE
+        holder.tarjeta.setCardBackgroundColor(Color.parseColor(if (sinLeer) "#FFF2E2" else "#FFFFFF"))
+        holder.fecha.text = if (conv.fecha > 0L)
+            SimpleDateFormat("dd/MM/yyyy · HH:mm", Locale.getDefault()).format(Date(conv.fecha))
+        else ""
+
+        FotoNotificacion.cargar(holder.imagen, conv.reporteId, R.drawable.perfil)
 
         // Abrir conversación al tocar item
         holder.itemView.setOnClickListener { onClick(conv) }
@@ -84,7 +98,8 @@ class ConversacionAdapter(
                     val des = doc.getString("destinatarioId") ?: ""
 
                     // Solo borra mensajes de esta conversación específica
-                    if (rem == conv.otroUsuarioId || des == conv.otroUsuarioId) {
+                    if ((rem == uidActual && des == conv.otroUsuarioId) ||
+                        (des == uidActual && rem == conv.otroUsuarioId)) {
                         batch.delete(doc.reference)
                     }
                 }

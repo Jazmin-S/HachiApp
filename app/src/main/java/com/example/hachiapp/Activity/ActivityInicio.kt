@@ -6,7 +6,6 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.widget.EditText
 import android.widget.ImageButton
-import android.widget.PopupMenu
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -17,11 +16,18 @@ import com.example.hachiapp.models.Reporte
 import com.example.hachiapp.adapters.ReporteAdapter
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.android.material.chip.ChipGroup
+import java.text.SimpleDateFormat
+import java.util.Locale
+import android.util.Log
 
 class ActivityInicio : AppCompatActivity() {
 
     // Lista completa de reportes
     private val listaReportesCompleta = mutableListOf<Reporte>()
+
+    // Lista completa de avistamientos
+    private val listaAvistamientos = mutableListOf<Reporte>()
 
     // Lista de reportes filtrados
     private val listaReportesFiltrada = mutableListOf<Reporte>()
@@ -48,7 +54,7 @@ class ActivityInicio : AppCompatActivity() {
         )
 
         // Mostrar los reportes en tres columnas
-        recycler.layoutManager = GridLayoutManager(this, 2)
+        recycler.layoutManager = GridLayoutManager(this, 3)
 
         recycler.setHasFixedSize(false)
 
@@ -57,6 +63,29 @@ class ActivityInicio : AppCompatActivity() {
         // ================= ADAPTADOR =================
 
         adapter = ReporteAdapter(listaReportesFiltrada) { reporte ->
+
+
+// Abrir detalles si es un avistamiento
+
+            if (reporte.esAvistamiento) {
+
+                val intent = Intent(
+                    this,
+                    ActivityDetalleAvistamiento::class.java
+                ).apply {
+
+                    putExtra("descripcion", reporte.descripcion)
+                    putExtra("direccion", reporte.direccion)
+                    putExtra("tipoMascota", reporte.nombreMascota)
+                    putExtra("imagenUrl", reporte.imagenesUrl.firstOrNull() ?: "")
+                    putExtra("desdeInicio", true)
+                }
+
+                startActivity(intent)
+
+                return@ReporteAdapter
+            }
+
 
             val intent = Intent(
                 this,
@@ -122,6 +151,62 @@ class ActivityInicio : AppCompatActivity() {
 
                 aplicarFiltros()
             }
+
+
+// ================= CARGAR AVISTAMIENTOS =================
+
+        FirebaseFirestore.getInstance()
+            .collection("avistamientos")
+            .addSnapshotListener { resultado, error ->
+
+                if (error != null) {
+                    Log.e("ActivityInicio", "Error al cargar avistamientos", error)
+                    return@addSnapshotListener
+                }
+
+                listaAvistamientos.clear()
+
+                resultado?.forEach { documento ->
+
+                    val imagenUrl =
+                        documento.getString("imagenUrl") ?: ""
+
+                    val fecha =
+                        documento.getTimestamp("fechaAvistamiento")
+
+                    val fechaTexto = fecha?.let {
+                        SimpleDateFormat(
+                            "dd/MM/yyyy",
+                            Locale.getDefault()
+                        ).format(it.toDate())
+                    } ?: ""
+
+                    val avistamiento = Reporte(
+                        id = documento.id,
+                        usuarioId = documento.getString("usuarioId") ?: "",
+                        nombreMascota = documento.getString("tipoMascota")
+                            ?: "Mascota",
+                        estadoMascota = "Visto",
+                        descripcion = documento.getString("descripcion") ?: "",
+                        direccion = documento.getString("direccion") ?: "",
+                        latitud = documento.getDouble("latitud") ?: 0.0,
+                        longitud = documento.getDouble("longitud") ?: 0.0,
+                        fechaExtravio = fechaTexto,
+                        fechaPublicacion = fecha,
+                        imagenesUrl = if (imagenUrl.isNotBlank()) {
+                            listOf(imagenUrl)
+                        } else {
+                            emptyList()
+                        },
+                        esAvistamiento = true
+                    )
+
+                    listaAvistamientos.add(avistamiento)
+                }
+
+                aplicarFiltros()
+            }
+
 
         // ================= FOTO DE PERFIL =================
 
@@ -203,40 +288,26 @@ class ActivityInicio : AppCompatActivity() {
 
         // ================= FILTROS =================
 
-        val btnClasificar = findViewById<ImageButton>(
-            R.id.btnClasificar
+        val grupoFiltros = findViewById<ChipGroup>(
+            R.id.grupoFiltros
         )
 
-        btnClasificar.setOnClickListener { vista ->
+        grupoFiltros.setOnCheckedStateChangeListener { _, ids ->
 
-            val popup = PopupMenu(this, vista)
+            filtroEstado = when (ids.firstOrNull()) {
 
-            popup.menuInflater.inflate(
-                R.menu.menu_clasificar,
-                popup.menu
-            )
+                R.id.filtroPerdido -> "perdido"
 
-            popup.setOnMenuItemClickListener { item ->
+                R.id.filtroVisto -> "visto"
 
-                filtroEstado = when (item.itemId) {
+                R.id.filtroEncontrado -> "encontrado"
 
-                    R.id.opPerdido -> "perdido"
-
-                    R.id.opVisto -> "visto"
-
-                    R.id.opEncontrado -> "encontrado"
-
-                    else -> null
-                }
-
-                aplicarFiltros()
-
-                true
+                else -> null
             }
 
-            popup.show()
+            aplicarFiltros()
         }
-    }
+    } // Cierre del método onCreate()
 
     // ================= APLICAR FILTROS =================
 
@@ -244,7 +315,9 @@ class ActivityInicio : AppCompatActivity() {
 
         val query = textoBusqueda.lowercase()
 
-        val resultado = listaReportesCompleta.filter { reporte ->
+        val resultado = (listaReportesCompleta + listaAvistamientos)
+            .sortedByDescending { it.fechaPublicacion }
+            .filter { reporte ->
 
             val coincideEstado = filtroEstado == null ||
                     reporte.estadoMascota.lowercase() == filtroEstado

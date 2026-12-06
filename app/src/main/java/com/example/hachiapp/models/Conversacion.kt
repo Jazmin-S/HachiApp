@@ -8,5 +8,6 @@ data class Conversacion(
     val nombreMascota: String = "",
     val ultimoMensaje: String = "",
     val fecha: Long = 0,
-    val ultimoRemitenteId: String = ""
+    val ultimoRemitenteId: String = "",
+    val idsMensajesRecibidos: List<String> = emptyList()
 )
