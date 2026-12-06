@@ -20,6 +20,19 @@ import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.MarkerOptions
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import android.app.Activity
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.pdf.PdfDocument
+import android.graphics.drawable.Drawable
+import android.widget.Button
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
+import com.bumptech.glide.request.target.CustomTarget
+import com.bumptech.glide.request.transition.Transition
+import java.io.File
 
 class ActivityVolante : AppCompatActivity(), OnMapReadyCallback {
 
@@ -28,10 +41,27 @@ class ActivityVolante : AppCompatActivity(), OnMapReadyCallback {
     private var nombre    = ""
     private var reporteId = ""
     private var usuarioId = ""
+    // Archivo temporal que se guardará
+    private var archivoPendiente: File? = null
+
+    // Evitar descargas simultáneas
+    private var preparandoVolante = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_volante)
+
+        savedInstanceState
+            ?.getString("archivoVolantePendiente")
+            ?.let { nombreArchivo ->
+
+                val archivo = File(cacheDir, nombreArchivo)
+
+                if (archivo.exists()) {
+
+                    archivoPendiente = archivo
+                }
+            }
 
         // Leer extras del Intent
         nombre    = intent.getStringExtra("nombreMascota") ?: ""
@@ -145,10 +175,11 @@ class ActivityVolante : AppCompatActivity(), OnMapReadyCallback {
         * para capturar el ScrollView como imagen
         * y guardarlo en la galería del teléfono.
         */
-        findViewById<com.google.android.material.button.MaterialButton>(R.id.btnDescargarVolante)
-            .setOnClickListener {
-                descargarVolante()
-            }
+        findViewById<com.google.android.material.button.MaterialButton>(
+            R.id.btnDescargarVolante
+        ).setOnClickListener {
+            mostrarVistaPreviaVolante()
+        }
         /*Se carga la imagen estática del mapa
          * usando Glide con la URL de Static Maps.
          */
@@ -168,73 +199,645 @@ class ActivityVolante : AppCompatActivity(), OnMapReadyCallback {
         }
         googleMap.uiSettings.isScrollGesturesEnabled = false
     }
-    /*
-   * Captura el contenido del volante como bitmap
-   * y lo guarda en la galería del teléfono.
-   * No requiere parámetros.
-   */
-    private fun descargarVolante() {
 
-        /*Se obtiene el LinearLayout interno del ScrollView
-         * que contiene todo el contenido del volante.
-         */
-        val scrollView = findViewById<ScrollView>(R.id.ScrollView)
-        val contenido = scrollView.getChildAt(0)
+// ================= CAPTURAR VOLANTE =================
 
-        /*Se mide y dibuja el contenido completo
-         * para capturar todo aunque no sea visible en pantalla.
-         */
-        contenido.measure(
-            View.MeasureSpec.makeMeasureSpec(scrollView.width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+    private fun capturarVolante(contenido: View): Bitmap {
+
+        val ancho = contenido.width
+
+        val alto = contenido.height
+
+        if (ancho <= 0 || alto <= 0) {
+
+            throw IllegalStateException(
+                "El volante todavía no está preparado"
+            )
+        }
+
+        // Aumentar la resolución sin consumir
+        // demasiada memoria
+
+        val escala = minOf(
+            2f,
+            1600f / ancho,
+            3200f / alto
         )
-        contenido.layout(0, 0, contenido.measuredWidth, contenido.measuredHeight)
 
-        /*Se crea el bitmap con el tamaño completo del contenido.*/
         val bitmap = Bitmap.createBitmap(
-            contenido.measuredWidth,
-            contenido.measuredHeight,
+            (ancho * escala).toInt().coerceAtLeast(1),
+            (alto * escala).toInt().coerceAtLeast(1),
             Bitmap.Config.ARGB_8888
         )
-        val canvas = android.graphics.Canvas(bitmap)
+
+        val canvas = Canvas(bitmap)
+
+        canvas.drawColor(Color.WHITE)
+
+        canvas.scale(escala, escala)
+
         contenido.draw(canvas)
 
-        /*Se guarda la imagen en la galería.*/
-        val nombreArchivo = "HachiApp_Volante_${System.currentTimeMillis()}.png"
+        return bitmap
+    }
+
+
+// ================= GENERAR ARCHIVO PDF =================
+
+    private fun generarPDF(
+        bitmap: Bitmap,
+        archivo: File
+    ) {
+
+        val documento = PdfDocument()
 
         try {
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-                val valores = android.content.ContentValues().apply {
-                    put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, nombreArchivo)
-                    put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/png")
-                    put(android.provider.MediaStore.Images.Media.RELATIVE_PATH,
-                        android.os.Environment.DIRECTORY_PICTURES + "/HachiApp")
-                }
-                val uri = contentResolver.insert(
-                    android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, valores
+
+            // Dimensiones de una página A4
+
+            val anchoPagina = 595
+
+            val altoPagina = 842
+
+            val margen = 24f
+
+            val paginaInfo = PdfDocument.PageInfo.Builder(
+                anchoPagina,
+                altoPagina,
+                1
+            ).create()
+
+            val pagina = documento.startPage(paginaInfo)
+
+            val canvas = pagina.canvas
+
+            canvas.drawColor(Color.WHITE)
+
+            // Ajustar el volante al tamaño de la hoja
+
+            val anchoDisponible = anchoPagina - margen * 2
+
+            val altoDisponible = altoPagina - margen * 2
+
+            val escala = minOf(
+                anchoDisponible / bitmap.width,
+                altoDisponible / bitmap.height
+            )
+
+            val anchoFinal = bitmap.width * escala
+
+            val altoFinal = bitmap.height * escala
+
+            // Centrar el volante en la página
+
+            val izquierda = (anchoPagina - anchoFinal) / 2
+
+            val arriba = (altoPagina - altoFinal) / 2
+
+            val destino = RectF(
+                izquierda,
+                arriba,
+                izquierda + anchoFinal,
+                arriba + altoFinal
+            )
+
+            canvas.drawBitmap(
+                bitmap,
+                null,
+                destino,
+                Paint(Paint.FILTER_BITMAP_FLAG)
+            )
+
+            documento.finishPage(pagina)
+
+            // Guardar PDF en el archivo temporal
+
+            archivo.outputStream().use { salida ->
+
+                documento.writeTo(salida)
+            }
+
+        } finally {
+
+            documento.close()
+        }
+    }
+
+
+// ================= PREPARAR DESCARGA =================
+
+    private fun prepararDescargaVolante(
+        contenido: View,
+        formato: String
+    ) {
+
+        if (preparandoVolante || archivoPendiente != null) {
+
+            Toast.makeText(
+                this,
+                "Ya hay una descarga en proceso",
+                Toast.LENGTH_SHORT
+            ).show()
+
+            return
+        }
+
+        val bitmap = try {
+
+            capturarVolante(contenido)
+
+        } catch (e: Exception) {
+
+            Toast.makeText(
+                this,
+                "No se pudo preparar el volante",
+                Toast.LENGTH_SHORT
+            ).show()
+
+            return
+        }
+
+        preparandoVolante = true
+
+        // Generar el archivo sin bloquear la interfaz
+
+        Thread {
+
+            var archivo: File? = null
+
+            try {
+
+                val archivoTemporal = File.createTempFile(
+                    "volante_",
+                    ".$formato",
+                    cacheDir
                 )
-                uri?.let {
-                    contentResolver.openOutputStream(it)?.use { stream ->
-                        bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
+
+                archivo = archivoTemporal
+
+                if (formato == "pdf") {
+
+                    generarPDF(bitmap, archivoTemporal)
+
+                } else {
+
+                    archivoTemporal.outputStream().use { salida ->
+
+                        val guardado = bitmap.compress(
+                            Bitmap.CompressFormat.PNG,
+                            100,
+                            salida
+                        )
+
+                        if (!guardado) {
+
+                            throw IllegalStateException(
+                                "No se pudo generar el PNG"
+                            )
+                        }
                     }
                 }
-            } else {
-                val directorio = android.os.Environment.getExternalStoragePublicDirectory(
-                    android.os.Environment.DIRECTORY_PICTURES
-                )
-                val archivo = java.io.File(directorio, nombreArchivo)
-                java.io.FileOutputStream(archivo).use { stream ->
-                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
+
+                runOnUiThread {
+
+                    preparandoVolante = false
+
+                    if (isFinishing || isDestroyed) {
+
+                        archivoTemporal.delete()
+
+                        return@runOnUiThread
+                    }
+
+                    archivoPendiente = archivoTemporal
+
+                    // Nombre del archivo
+
+                    val nombreSeguro = nombre
+                        .replace(Regex("[^\\p{L}\\p{N}_-]"), "_")
+                        .take(40)
+                        .ifBlank { "Mascota" }
+
+                    val nombreArchivo =
+                        "HachiApp_${nombreSeguro}.$formato"
+
+                    // Abrir selector de archivos
+
+                    val selector = Intent(
+                        Intent.ACTION_CREATE_DOCUMENT
+                    )
+
+                    selector.addCategory(
+                        Intent.CATEGORY_OPENABLE
+                    )
+
+                    selector.type = if (formato == "pdf") {
+
+                        "application/pdf"
+
+                    } else {
+
+                        "image/png"
+                    }
+
+                    selector.putExtra(
+                        Intent.EXTRA_TITLE,
+                        nombreArchivo
+                    )
+
+                    try {
+
+                        guardarVolante.launch(selector)
+
+                    } catch (e: Exception) {
+
+                        archivoTemporal.delete()
+
+                        archivoPendiente = null
+
+                        Toast.makeText(
+                            this,
+                            "No se pudo abrir el selector de archivos",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
                 }
-                android.media.MediaScannerConnection.scanFile(
-                    this, arrayOf(archivo.absolutePath), null, null
-                )
+
+            } catch (e: Exception) {
+
+                archivo?.delete()
+
+                runOnUiThread {
+
+                    preparandoVolante = false
+
+                    if (!isDestroyed) {
+
+                        Toast.makeText(
+                            this,
+                            "Error al generar el volante",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+
+            } finally {
+
+                bitmap.recycle()
             }
-            Toast.makeText(this, "Volante guardado en Galería", Toast.LENGTH_SHORT).show()
-        } catch (e: Exception) {
-            Toast.makeText(this, "Error al guardar: ${e.message}", Toast.LENGTH_LONG).show()
-            android.util.Log.e("Volante", "Error al descargar: ", e)
+
+        }.start()
+    }
+
+
+// ================= GUARDAR ARCHIVO =================
+
+    private val guardarVolante = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { resultado ->
+
+        val archivo = archivoPendiente
+
+        archivoPendiente = null
+
+        val uri = resultado.data?.data
+
+        // El usuario canceló la descarga
+
+        if (resultado.resultCode != Activity.RESULT_OK ||
+            uri == null
+        ) {
+
+            archivo?.delete()
+
+            return@registerForActivityResult
         }
+
+        if (archivo == null || !archivo.exists()) {
+
+            Toast.makeText(
+                this,
+                "No se pudo recuperar el volante. Intenta nuevamente.",
+                Toast.LENGTH_LONG
+            ).show()
+
+            return@registerForActivityResult
+        }
+
+        // Copiar el archivo a la ubicación seleccionada
+
+        Thread {
+
+            try {
+
+                val salida = contentResolver.openOutputStream(uri)
+                    ?: throw IllegalStateException(
+                        "No se pudo abrir el archivo"
+                    )
+
+                salida.use { stream ->
+
+                    archivo.inputStream().use { entrada ->
+
+                        entrada.copyTo(stream)
+                    }
+                }
+
+                runOnUiThread {
+
+                    if (!isDestroyed) {
+
+                        Toast.makeText(
+                            this,
+                            "Volante guardado correctamente",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+
+            } catch (e: Exception) {
+
+                runOnUiThread {
+
+                    if (!isDestroyed) {
+
+                        Toast.makeText(
+                            this,
+                            "Error al guardar el volante",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+
+            } finally {
+
+                // Eliminar archivo temporal
+
+                archivo.delete()
+            }
+
+        }.start()
+    }
+
+
+
+// ================= VISTA PREVIA DEL VOLANTE =================
+
+    private fun mostrarVistaPreviaVolante() {
+
+        val vista = layoutInflater.inflate(
+            R.layout.vista_previa_volante,
+            null
+        )
+
+        val contenido = vista.findViewById<LinearLayout>(
+            R.id.contenidoVolante
+        )
+
+        val imagen = vista.findViewById<ImageView>(
+            R.id.imgMascotaPrevia
+        )
+
+        val titulo = vista.findViewById<TextView>(
+            R.id.txtTituloPrevia
+        )
+
+        val btnPDF = vista.findViewById<Button>(
+            R.id.btnDescargarPDF
+        )
+
+        val btnPNG = vista.findViewById<Button>(
+            R.id.btnDescargarPNG
+        )
+
+        val btnCerrar = vista.findViewById<Button>(
+            R.id.btnCerrarPrevia
+        )
+
+        // Obtener los datos del reporte
+
+        val estado = intent.getStringExtra("estadoMascota")
+            ?.trim()?.lowercase().orEmpty()
+
+        val imagenUrl = intent.getStringExtra("imagenUrl")
+
+        val nombreMascota = obtenerDato("nombreMascota")
+
+        val raza = obtenerDato("razaMascota")
+
+        val edad = obtenerDato("edadMascota")
+
+        val tamano = obtenerDato("tamano")
+
+        val color = obtenerDato("colorMascota")
+
+        val descripcion = obtenerDato("descripcion")
+
+        val direccion = obtenerDato("direccion")
+
+        val fecha = obtenerDato("fechaExtravio")
+
+        val recompensa = obtenerDato(
+            "recompensa",
+            "Sin recompensa"
+        )
+
+        // Cambiar encabezado según el estado
+
+        titulo.text = when (estado) {
+
+            "perdido" -> "¡MASCOTA PERDIDA!"
+
+            "visto" -> "¡MASCOTA VISTA!"
+
+            "encontrado", "en resguardo" ->
+                "¡MASCOTA ENCONTRADA!"
+
+            else -> "REPORTE DE MASCOTA"
+        }
+
+        val colorEstado = when (estado) {
+
+            "perdido" -> "#C62828"
+
+            "visto" -> "#1565C0"
+
+            "encontrado", "en resguardo" -> "#2E7D32"
+
+            else -> "#675443"
+        }
+
+        titulo.setBackgroundColor(
+            Color.parseColor(colorEstado)
+        )
+
+        // Mostrar información de la mascota
+
+        vista.findViewById<TextView>(
+            R.id.txtNombrePrevia
+        ).text = nombreMascota
+
+        vista.findViewById<TextView>(
+            R.id.txtCaracteristicasPrevia
+        ).text = "Raza: $raza\n" +
+                "Edad: $edad\n" +
+                "Tamaño: $tamano\n" +
+                "Color: $color"
+
+        vista.findViewById<TextView>(
+            R.id.txtDescripcionPrevia
+        ).text = descripcion
+
+        vista.findViewById<TextView>(
+            R.id.txtUbicacionPrevia
+        ).text = direccion
+
+        vista.findViewById<TextView>(
+            R.id.txtFechaPrevia
+        ).text = "Fecha: $fecha"
+
+        val txtRecompensa = vista.findViewById<TextView>(
+            R.id.txtRecompensaPrevia
+        )
+
+        txtRecompensa.text = "Recompensa: $recompensa"
+
+        val encontrado = estado == "encontrado" ||
+                estado == "en resguardo"
+
+        if (encontrado) {
+            txtRecompensa.visibility = View.GONE
+        }
+
+        vista.findViewById<TextView>(
+            R.id.txtMensajePrevia
+        ).text = when (estado) {
+
+            "perdido" -> "¡Ayúdanos a encontrarla!"
+
+            "visto" -> "¿Reconoces a esta mascota?"
+
+            "encontrado", "en resguardo" ->
+                "¡Gracias por tu ayuda!"
+
+            else -> "Consulta la información del reporte"
+        }
+
+        // Crear ventana de vista previa
+
+        val dialogo = AlertDialog.Builder(this)
+            .setView(vista)
+            .create()
+
+        // Evitar descargar antes de cargar la fotografía
+
+        btnPDF.isEnabled = false
+
+        btnPNG.isEnabled = false
+
+        val target = object : CustomTarget<Bitmap>(1000, 1000) {
+
+            override fun onResourceReady(
+                resource: Bitmap,
+                transition: Transition<in Bitmap>?
+            ) {
+
+                imagen.setImageBitmap(resource)
+
+                btnPDF.isEnabled = true
+
+                btnPNG.isEnabled = true
+            }
+
+            override fun onLoadFailed(
+                errorDrawable: Drawable?
+            ) {
+
+                imagen.setImageResource(R.drawable.foto)
+
+                btnPDF.isEnabled = true
+
+                btnPNG.isEnabled = true
+
+                Toast.makeText(
+                    this@ActivityVolante,
+                    "No se pudo cargar la fotografía",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+
+            override fun onLoadCleared(
+                placeholder: Drawable?
+            ) {
+
+                imagen.setImageDrawable(placeholder)
+            }
+        }
+
+        val gestorImagenes = Glide.with(this)
+
+        if (!imagenUrl.isNullOrBlank()) {
+
+            gestorImagenes
+                .asBitmap()
+                .load(imagenUrl)
+                .fitCenter()
+                .into(target)
+
+        } else {
+
+            imagen.setImageResource(R.drawable.foto)
+
+            btnPDF.isEnabled = true
+
+            btnPNG.isEnabled = true
+        }
+
+        // Descargar archivo PDF
+
+        btnPDF.setOnClickListener {
+
+            prepararDescargaVolante(contenido, "pdf")
+        }
+
+        // Descargar archivo PNG
+
+        btnPNG.setOnClickListener {
+
+            prepararDescargaVolante(contenido, "png")
+        }
+
+        // Cerrar vista previa
+
+        btnCerrar.setOnClickListener {
+
+            dialogo.dismiss()
+        }
+
+        dialogo.setOnDismissListener {
+
+            gestorImagenes.clear(target)
+        }
+
+        dialogo.show()
+
+        // Tamaño de la ventana
+
+        dialogo.window?.setLayout(
+            (resources.displayMetrics.widthPixels * 0.94f).toInt(),
+            (resources.displayMetrics.heightPixels * 0.85f).toInt()
+        )
+    }
+    // Obtener información evitando campos vacíos
+
+    private fun obtenerDato(
+        clave: String,
+        valorDefecto: String = "No especificado"
+    ): String {
+
+        return intent.getStringExtra(clave)
+            ?.takeIf { it.isNotBlank() }
+            ?: valorDefecto
     }
     /*
      * Genera una URL de imagen estática del mapa
@@ -251,4 +854,13 @@ class ActivityVolante : AppCompatActivity(), OnMapReadyCallback {
                 "&key=$apiKey"
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+
+        outState.putString(
+            "archivoVolantePendiente",
+            archivoPendiente?.name
+        )
+
+        super.onSaveInstanceState(outState)
+    }
 }

@@ -1,0 +1,264 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#FFF6EC"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <!-- TÍTULO DE LA VISTA PREVIA -->
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
+        android:gravity="center"
+        android:text="Vista previa del volante"
+        android:textColor="#2D1A00"
+        android:textSize="20sp"
+        android:textStyle="bold" />
+
+    <!-- CONTENIDO DESPLAZABLE -->
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="false">
+
+        <!-- ÚNICAMENTE SE EXPORTARÁ ESTE CONTENIDO -->
+
+        <LinearLayout
+            android:id="@+id/contenidoVolante"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#FFFFFF"
+            android:orientation="vertical"
+            android:padding="14dp">
+
+            <!-- LOGOTIPO -->
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingBottom="12dp">
+
+                <ImageView
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/iconoprincipal" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="HachiApp"
+                    android:textColor="#2D1A00"
+                    android:textSize="25sp"
+                    android:textStyle="bold" />
+
+            </LinearLayout>
+
+            <!-- ENCABEZADO DEL VOLANTE -->
+
+            <TextView
+                android:id="@+id/txtTituloPrevia"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="#C62828"
+                android:gravity="center"
+                android:padding="12dp"
+                android:text="¡MASCOTA PERDIDA!"
+                android:textColor="#FFFFFF"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+
+            <!-- FOTOGRAFÍA -->
+
+            <ImageView
+                android:id="@+id/imgMascotaPrevia"
+                android:layout_width="match_parent"
+                android:layout_height="210dp"
+                android:layout_marginTop="12dp"
+                android:contentDescription="Fotografía de la mascota"
+                android:scaleType="fitCenter"
+                android:src="@drawable/foto" />
+
+            <!-- NOMBRE -->
+
+            <TextView
+                android:id="@+id/txtNombrePrevia"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:gravity="center"
+                android:textColor="#2D1A00"
+                android:textSize="30sp"
+                android:textStyle="bold" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="2dp"
+                android:layout_marginVertical="10dp"
+                android:background="#DDCDBB" />
+
+            <!-- CARACTERÍSTICAS -->
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="CARACTERÍSTICAS"
+                android:textColor="#9C4D12"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/txtCaracteristicasPrevia"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:lineSpacingExtra="5dp"
+                android:textColor="#333333"
+                android:textSize="15sp" />
+
+            <!-- DESCRIPCIÓN -->
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="CARACTERÍSTICAS ESPECIALES"
+                android:textColor="#9C4D12"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/txtDescripcionPrevia"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:lineSpacingExtra="3dp"
+                android:textColor="#333333"
+                android:textSize="15sp" />
+
+            <!-- UBICACIÓN -->
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="UBICACIÓN Y FECHA DEL REPORTE"
+                android:textColor="#9C4D12"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/txtUbicacionPrevia"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:textColor="#333333"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/txtFechaPrevia"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:textColor="#333333"
+                android:textSize="15sp" />
+
+            <!-- RECOMPENSA -->
+
+            <TextView
+                android:id="@+id/txtRecompensaPrevia"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:background="#FFF0DA"
+                android:gravity="center"
+                android:padding="12dp"
+                android:textColor="#9C4D12"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <!-- MENSAJE FINAL -->
+
+            <TextView
+                android:id="@+id/txtMensajePrevia"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center"
+                android:textColor="#9C4D12"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center"
+                android:text="Consulta el reporte en HachiApp"
+                android:textColor="#675443"
+                android:textSize="14sp" />
+
+        </LinearLayout>
+
+    </ScrollView>
+
+    <!-- BOTONES: NO SE INCLUYEN EN LA DESCARGA -->
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDescargarPDF"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:minHeight="56dp"
+            android:layout_marginEnd="4dp"
+            android:text="Descargar PDF"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            app:backgroundTint="#9C4D12"
+            app:cornerRadius="10dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDescargarPNG"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:minHeight="56dp"
+            android:layout_marginStart="4dp"
+            android:text="Descargar PNG"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            app:backgroundTint="#387A70"
+            app:cornerRadius="10dp" />
+
+    </LinearLayout>
+
+    <!-- REGRESAR -->
+
+    <Button
+        android:id="@+id/btnCerrarPrevia"
+        style="?android:attr/borderlessButtonStyle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:text="Regresar al reporte"
+        android:textAllCaps="false"
+        android:textColor="#675443"
+        android:textSize="15sp" />
+
+</LinearLayout>
