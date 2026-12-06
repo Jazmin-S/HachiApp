@@ -54,14 +54,33 @@ class ActivityDetalleAvistamiento : AppCompatActivity() {
         // =========================
         // CERRAR DETALLE Y VOLVER A ALERTAS
         // =========================
-        findViewById<Button>(R.id.btnCerrarAvistamiento).setOnClickListener {
+        findViewById<Button>(R.id.btnCerrarAvistamiento)
+            .setOnClickListener {
 
-            // Regresa a la pantalla de alertas
-            val intent = Intent(this, ActivityAlertas::class.java)
-            startActivity(intent)
+                val desdeMapa = intent.getBooleanExtra(
+                    "desdeMapa",
+                    false
+                )
 
-            // Cierra esta Activity para no acumularla en el stack
-            finish()
-        }
+                if (desdeMapa) {
+
+                    // Regresar directamente al mapa
+
+                    finish()
+
+                } else {
+
+                    // Conservar navegación desde Alertas
+
+                    val intent = Intent(
+                        this,
+                        ActivityAlertas::class.java
+                    )
+
+                    startActivity(intent)
+
+                    finish()
+                }
+            }
     }
 }

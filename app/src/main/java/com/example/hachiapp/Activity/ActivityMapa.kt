@@ -6,7 +6,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.widget.ImageButton
-import android.widget.LinearLayout
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -38,6 +37,12 @@ import android.util.LruCache
 import com.bumptech.glide.request.target.CustomTarget
 import com.bumptech.glide.request.transition.Transition
 import com.google.android.gms.maps.model.BitmapDescriptor
+import android.view.View
+import android.view.LayoutInflater
+import android.widget.ImageView
+import android.widget.TextView
+import android.widget.Button
+import androidx.appcompat.app.AlertDialog
 
 class ActivityMapa : AppCompatActivity(), OnMapReadyCallback {
 
@@ -199,13 +204,17 @@ class ActivityMapa : AppCompatActivity(), OnMapReadyCallback {
         // InfoWindow personalizada (cuando se toca un marcador)
         mMap.setInfoWindowAdapter(ReporteInfoWindowAdapter(this))
 
-        // Permite abrir ventana de info al tocar marcador
+        // Mostrar tarjeta interactiva al tocar un marcador
+
         mMap.setOnMarkerClickListener { marker ->
-            marker.showInfoWindow()
+
+            mostrarTarjetaMapa(marker)
+
             true
         }
 
         mMap.setOnCameraIdleListener {
+
             actualizarModoMarcadoresSegunZoom()
         }
         // Click en ventana de información del marcador
@@ -545,18 +554,57 @@ class ActivityMapa : AppCompatActivity(), OnMapReadyCallback {
                             )
                     )
 
+
                     marker?.let {
 
+                        // Información del reporte seleccionado
+
                         it.tag = mapOf(
+
+                            "esAvistamiento" to false,
+
                             "reporteId" to reporteId,
+
                             "nombre" to nombre,
+
                             "estado" to estado,
-                            "imagenesUrl" to imagenUrl
+
+                            "imagenesUrl" to imagenUrl,
+
+                            "tipoMascota" to
+                                    (documento.getString("tipoMascota") ?: ""),
+
+                            "razaMascota" to
+                                    (documento.getString("razaMascota") ?: ""),
+
+                            "edadMascota" to
+                                    (documento.getString("edadMascota") ?: ""),
+
+                            "tamano" to
+                                    (documento.getString("tamano") ?: ""),
+
+                            "colorMascota" to
+                                    (documento.getString("colorMascota") ?: ""),
+
+                            "descripcion" to
+                                    (documento.getString("descripcion") ?: ""),
+
+                            "fechaExtravio" to
+                                    (documento.getString("fechaExtravio") ?: ""),
+
+                            "usuarioId" to
+                                    (documento.getString("usuarioId") ?: ""),
+
+                            "recompensa" to
+                                    (documento.getString("recompensa") ?: ""),
+
+                            "direccion" to
+                                    (documento.getString("direccion") ?: "")
                         )
 
                         marcadoresReportes.add(it)
-
                     }
+
                 }
                 actualizarModoMarcadoresSegunZoom()
             }
@@ -660,6 +708,339 @@ class ActivityMapa : AppCompatActivity(), OnMapReadyCallback {
     }
 
 
+// ================= TARJETA INFORMATIVA DEL MAPA =================
+
+    private fun mostrarTarjetaMapa(marker: Marker) {
+
+        val datos = marker.tag as? Map<*, *> ?: return
+
+        val nombre = datos["nombre"]?.toString()
+            ?: "Sin nombre"
+
+        val estado = datos["estado"]?.toString()
+            ?.ifBlank { "Estado desconocido" }
+            ?: "Estado desconocido"
+
+        val imagenUrl = datos["imagenesUrl"]
+            ?.toString().orEmpty()
+
+        val descripcion = datos["descripcion"]
+            ?.toString().orEmpty()
+
+        val direccion = datos["direccion"]
+            ?.toString().orEmpty()
+
+        val tipo = datos["tipoMascota"]
+            ?.toString().orEmpty()
+
+        val color = datos["colorMascota"]
+            ?.toString().orEmpty()
+
+        val reporteId = datos["reporteId"]
+            ?.toString().orEmpty()
+
+        val esAvistamiento =
+            datos["esAvistamiento"] as? Boolean ?: false
+
+        // Cargar diseño de la tarjeta
+
+        val vista = LayoutInflater.from(this)
+            .inflate(R.layout.info_window_reporte, null)
+
+        val imagen = vista.findViewById<ImageView>(
+            R.id.imgInfoWindow
+        )
+
+        val txtNombre = vista.findViewById<TextView>(
+            R.id.txtNombreInfo
+        )
+
+        val txtEstado = vista.findViewById<TextView>(
+            R.id.txtEstadoInfo
+        )
+
+        val txtDescripcion = vista.findViewById<TextView>(
+            R.id.txtDescripcionInfo
+        )
+
+        val txtUbicacion = vista.findViewById<TextView>(
+            R.id.txtUbicacionInfo
+        )
+
+        val btnDetalles = vista.findViewById<Button>(
+            R.id.btnDetallesMapa
+        )
+
+        val btnAvistamiento = vista.findViewById<Button>(
+            R.id.btnAvistamientoMapa
+        )
+
+        val btnCerrar = vista.findViewById<Button>(
+            R.id.btnCerrarInfoMapa
+        )
+
+        // Mostrar nombre y estado
+
+        txtNombre.text = nombre
+
+        txtEstado.text = "Estado: $estado"
+
+        txtEstado.setTextColor(
+            obtenerColorBorde(estado)
+        )
+
+        // Mostrar información según el tipo de publicación
+
+        if (esAvistamiento) {
+
+            txtDescripcion.text = descripcion.ifBlank {
+                "Sin descripción"
+            }
+
+        } else {
+
+            val informacion = listOf(tipo, color)
+                .filter { it.isNotBlank() }
+                .joinToString(" · ")
+
+            txtDescripcion.text = informacion.ifBlank {
+                descripcion.ifBlank {
+                    "Sin información adicional"
+                }
+            }
+        }
+
+        // Mostrar ubicación
+
+        txtUbicacion.text = direccion.ifBlank {
+            "Ubicación registrada en el mapa"
+        }
+
+        // Crear ventana interactiva
+
+        val dialogo = AlertDialog.Builder(this)
+            .setView(vista)
+            .setCancelable(true)
+            .create()
+
+        // Cargar fotografía de la mascota
+
+        val gestorImagenes = Glide.with(this)
+
+        gestorImagenes
+            .load(imagenUrl.ifBlank { null })
+            .placeholder(R.drawable.iconoprincipal)
+            .error(R.drawable.iconoprincipal)
+            .fallback(R.drawable.iconoprincipal)
+            .centerCrop()
+            .into(imagen)
+
+        // ================= VER DETALLES =================
+
+        btnDetalles.setOnClickListener {
+
+            dialogo.dismiss()
+
+            if (esAvistamiento) {
+
+                abrirDetalleAvistamientoMapa(datos)
+
+            } else {
+
+                abrirDetalleReporteMapa(marker, datos)
+            }
+        }
+
+        // ================= REGISTRAR AVISTAMIENTO =================
+
+        val estadoActual = estado.trim().lowercase()
+
+        val permiteAvistamiento =
+            !esAvistamiento &&
+                    reporteId.isNotBlank() &&
+                    (estadoActual == "perdido" ||
+                            estadoActual == "visto")
+
+        btnAvistamiento.visibility =
+            if (permiteAvistamiento) {
+                View.VISIBLE
+            } else {
+                View.GONE
+            }
+
+        btnAvistamiento.setOnClickListener {
+
+            val intent = Intent(
+                this,
+                Activity_registro_avistamiento::class.java
+            )
+
+            intent.putExtra("reporteId", reporteId)
+
+            intent.putExtra("nombreMascota", nombre)
+
+            dialogo.dismiss()
+
+            startActivity(intent)
+        }
+
+        // ================= CERRAR =================
+
+        btnCerrar.setOnClickListener {
+
+            dialogo.dismiss()
+        }
+
+        // Liberar la fotografía al cerrar la tarjeta
+
+        dialogo.setOnDismissListener {
+
+            gestorImagenes.clear(imagen)
+        }
+
+        dialogo.show()
+    }
+
+
+// ================= ABRIR DETALLE DEL REPORTE =================
+
+    private fun abrirDetalleReporteMapa(
+        marker: Marker,
+        datos: Map<*, *>
+    ) {
+
+        val intent = Intent(
+            this,
+            ActivityVolante::class.java
+        )
+
+        intent.putExtra(
+            "reporteId",
+            datos["reporteId"]?.toString() ?: ""
+        )
+
+        intent.putExtra(
+            "nombreMascota",
+            datos["nombre"]?.toString() ?: ""
+        )
+
+        intent.putExtra(
+            "razaMascota",
+            datos["razaMascota"]?.toString() ?: ""
+        )
+
+        intent.putExtra(
+            "edadMascota",
+            datos["edadMascota"]?.toString() ?: ""
+        )
+
+        intent.putExtra(
+            "tamano",
+            datos["tamano"]?.toString() ?: ""
+        )
+
+        intent.putExtra(
+            "colorMascota",
+            datos["colorMascota"]?.toString() ?: ""
+        )
+
+        intent.putExtra(
+            "descripcion",
+            datos["descripcion"]?.toString() ?: ""
+        )
+
+        intent.putExtra(
+            "fechaExtravio",
+            datos["fechaExtravio"]?.toString() ?: ""
+        )
+
+        intent.putExtra(
+            "estadoMascota",
+            datos["estado"]?.toString() ?: ""
+        )
+
+        intent.putExtra(
+            "usuarioId",
+            datos["usuarioId"]?.toString() ?: ""
+        )
+
+        intent.putExtra(
+            "recompensa",
+            datos["recompensa"]?.toString() ?: ""
+        )
+
+        intent.putExtra(
+            "direccion",
+            datos["direccion"]?.toString() ?: ""
+        )
+
+        intent.putExtra(
+            "imagenUrl",
+            datos["imagenesUrl"]?.toString() ?: ""
+        )
+
+        intent.putExtra(
+            "latitud",
+            marker.position.latitude
+        )
+
+        intent.putExtra(
+            "longitud",
+            marker.position.longitude
+        )
+
+        startActivity(intent)
+
+        overridePendingTransition(
+            android.R.anim.fade_in,
+            android.R.anim.fade_out
+        )
+    }
+
+
+// ================= ABRIR DETALLE DEL AVISTAMIENTO =================
+
+    private fun abrirDetalleAvistamientoMapa(
+        datos: Map<*, *>
+    ) {
+
+        val intent = Intent(
+            this,
+            ActivityDetalleAvistamiento::class.java
+        )
+
+        intent.putExtra(
+            "descripcion",
+            datos["descripcion"]?.toString() ?: ""
+        )
+
+        intent.putExtra(
+            "direccion",
+            datos["direccion"]?.toString() ?: ""
+        )
+
+        intent.putExtra(
+            "tipoMascota",
+            datos["tipoMascota"]?.toString() ?: ""
+        )
+
+        intent.putExtra(
+            "imagenUrl",
+            datos["imagenesUrl"]?.toString() ?: ""
+        )
+
+        // Identificar desde dónde se abrió la pantalla
+
+        intent.putExtra("desdeMapa", true)
+
+        startActivity(intent)
+
+        overridePendingTransition(
+            android.R.anim.fade_in,
+            android.R.anim.fade_out
+        )
+    }
+
 
 // ================= AVISTAMIENTOS EN MAPA =================
 
@@ -705,7 +1086,7 @@ class ActivityMapa : AppCompatActivity(), OnMapReadyCallback {
                     val marker = mMap.addMarker(
                         MarkerOptions()
                             .position(posicion)
-                            .title("Pista: $tipo")
+                            .title("Avistamiento: $tipo")
                             .snippet(desc)
                             .icon(
                                 BitmapDescriptorFactory.defaultMarker(
@@ -714,9 +1095,38 @@ class ActivityMapa : AppCompatActivity(), OnMapReadyCallback {
                             )
                     )
 
+
                     marker?.let {
+
+                        // Información del avistamiento seleccionado
+
+                        it.tag = mapOf(
+
+                            "esAvistamiento" to true,
+
+                            "avistamientoId" to documento.id,
+
+                            "reporteId" to
+                                    (documento.getString("reporteId") ?: ""),
+
+                            "nombre" to "Avistamiento: $tipo",
+
+                            "estado" to "Visto",
+
+                            "tipoMascota" to tipo,
+
+                            "descripcion" to desc,
+
+                            "direccion" to
+                                    (documento.getString("direccion") ?: ""),
+
+                            "imagenesUrl" to
+                                    (documento.getString("imagenUrl") ?: "")
+                        )
+
                         marcadoresAvistamientos.add(it)
                     }
+
                 }
             }
 

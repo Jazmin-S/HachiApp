@@ -1,52 +1,137 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.cardview.widget.CardView
+<ScrollView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="220dp"
+    android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    app:cardCornerRadius="12dp"
-    app:cardElevation="6dp"
-    app:cardBackgroundColor="#FFF6EC">
+    android:background="#FFF6EC"
+    android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="10dp">
+        android:padding="16dp">
 
-        <ImageView
-            android:id="@+id/imgInfoWindow"
+        <!-- FOTO DE LA MASCOTA -->
+
+        <androidx.cardview.widget.CardView
             android:layout_width="match_parent"
-            android:layout_height="120dp"
-            android:scaleType="centerCrop"
-            android:src="@drawable/iconoprincipal" />
+            android:layout_height="180dp"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="0dp">
+
+            <ImageView
+                android:id="@+id/imgInfoWindow"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop"
+                android:contentDescription="Fotografía de la mascota"
+                android:src="@drawable/iconoprincipal" />
+
+        </androidx.cardview.widget.CardView>
+
+        <!-- NOMBRE DE LA MASCOTA -->
 
         <TextView
             android:id="@+id/txtNombreInfo"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:textColor="#000000"
-            android:textSize="15sp"
+            android:layout_marginTop="12dp"
+            android:textColor="#2D1A00"
+            android:textSize="22sp"
             android:textStyle="bold" />
+
+        <!-- ESTADO -->
 
         <TextView
             android:id="@+id/txtEstadoInfo"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:textColor="#E53935"
-            android:textSize="13sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="Toca para reportar avistamiento"
-            android:textColor="#888888"
-            android:textSize="11sp"
-            android:textStyle="italic" />
+            android:textColor="#C62828"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <!-- INFORMACIÓN DE LA MASCOTA -->
+
+        <TextView
+            android:id="@+id/txtDescripcionInfo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textColor="#675443"
+            android:textSize="15sp"
+            android:maxLines="4"
+            android:ellipsize="end" />
+
+        <!-- UBICACIÓN -->
+
+        <TextView
+            android:id="@+id/txtUbicacionInfo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:textColor="#675443"
+            android:textSize="14sp"
+            android:drawablePadding="6dp"
+            android:drawableStart="@drawable/ic_marcador_mapa"
+            android:drawableTint="#675443" />
+
+        <!-- SEPARADOR -->
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="12dp"
+            android:background="#DDCDBB" />
+
+        <!-- VER DETALLES -->
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDetallesMapa"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="52dp"
+            android:text="Ver detalles"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            app:backgroundTint="#9C4D12"
+            app:cornerRadius="12dp" />
+
+        <!-- REGISTRAR AVISTAMIENTO -->
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAvistamientoMapa"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="52dp"
+            android:layout_marginTop="4dp"
+            android:text="Registrar avistamiento"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            app:backgroundTint="#387A70"
+            app:cornerRadius="12dp" />
+
+        <!-- CERRAR TARJETA -->
+
+        <Button
+            android:id="@+id/btnCerrarInfoMapa"
+            style="?android:attr/borderlessButtonStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:layout_marginTop="4dp"
+            android:text="Cerrar"
+            android:textAllCaps="false"
+            android:textColor="#675443"
+            android:textSize="14sp" />
 
     </LinearLayout>
-</androidx.cardview.widget.CardView>
+
+</ScrollView>
