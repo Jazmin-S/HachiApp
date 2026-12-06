@@ -6,7 +6,6 @@ import android.os.Bundle
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -27,6 +26,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.pdf.PdfDocument
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
 import android.widget.Button
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
@@ -70,16 +70,26 @@ class ActivityVolante : AppCompatActivity(), OnMapReadyCallback {
         usuarioId = intent.getStringExtra("usuarioId") ?: ""
         reporteId = intent.getStringExtra("reporteId") ?: ""
 
-        // Poblar vistas
-        findViewById<TextView>(R.id.txtNombre).text = nombre
-        findViewById<TextView>(R.id.txtRaza).text = "Raza: ${intent.getStringExtra("razaMascota") ?: ""}"
-        findViewById<TextView>(R.id.txtEdad).text = "Edad: ${intent.getStringExtra("edadMascota") ?: ""}"
-        findViewById<TextView>(R.id.txtTamano).text = "Tamaño: ${intent.getStringExtra("tamano") ?: ""}"
-        findViewById<TextView>(R.id.txtColor).text = "Color: ${intent.getStringExtra("colorMascota") ?: ""}"
-        findViewById<TextView>(R.id.txtFecha).text = intent.getStringExtra("fechaExtravio") ?: ""
-        findViewById<TextView>(R.id.TxtDireccion).text = intent.getStringExtra("direccion") ?: "Sin dirección"
-        findViewById<TextView>(R.id.txtEspecificaciones).text = intent.getStringExtra("descripcion") ?: ""
-        findViewById<TextView>(R.id.recompensa).text = "Recompensa: ${intent.getStringExtra("recompensa") ?: "Sin recompensa"}"
+        // Mostrar datos del reporte
+        findViewById<TextView>(R.id.txtNombre).text =
+            obtenerDato("nombreMascota", "Sin nombre")
+        findViewById<TextView>(R.id.txtRaza).text = obtenerDato("razaMascota")
+        findViewById<TextView>(R.id.txtEdad).text = obtenerDato("edadMascota")
+        findViewById<TextView>(R.id.txtTamano).text = obtenerDato("tamano")
+        findViewById<TextView>(R.id.txtColor).text = obtenerDato("colorMascota")
+        findViewById<TextView>(R.id.txtFecha).text = obtenerDato("fechaExtravio")
+        findViewById<TextView>(R.id.TxtDireccion).text =
+            obtenerDato("direccion", "Sin dirección registrada")
+        findViewById<TextView>(R.id.txtEspecificaciones).text =
+            obtenerDato("descripcion", "Sin descripción")
+        findViewById<TextView>(R.id.recompensa).text =
+            "Recompensa: ${obtenerDato("recompensa", "Sin recompensa")}"
+
+        findViewById<View>(R.id.btnRegresarDetalle).setOnClickListener {
+            finish()
+        }
+
+        mostrarEstado()
 
         // Imagen
         val imagenUrl = intent.getStringExtra("imagenUrl")
@@ -171,33 +181,93 @@ class ActivityVolante : AppCompatActivity(), OnMapReadyCallback {
 
 
 
-        /*Se configura el botón de descarga
-        * para capturar el ScrollView como imagen
-        * y guardarlo en la galería del teléfono.
-        */
+        // Abrir la vista previa del volante
         findViewById<com.google.android.material.button.MaterialButton>(
             R.id.btnDescargarVolante
         ).setOnClickListener {
             mostrarVistaPreviaVolante()
         }
-        /*Se carga la imagen estática del mapa
-         * usando Glide con la URL de Static Maps.
-         */
-        if (latitud != 0.0 && longitud != 0.0) {
-            val urlMapa = obtenerUrlMapaEstatico(latitud, longitud)
-            Glide.with(this)
-                .load(urlMapa)
-                .into(findViewById(R.id.imgMapaEstatico))
+
+        // Inicializar Google Maps con las coordenadas del reporte
+        if (ubicacionValida()) {
+            val mapaDetalle = supportFragmentManager
+                .findFragmentById(R.id.mapaDetalle) as SupportMapFragment
+
+            mapaDetalle.getMapAsync(this)
+        } else {
+            findViewById<View>(R.id.contenedorMapaDetalle).visibility = View.GONE
+            findViewById<TextView>(R.id.txtMapaNoDisponible).visibility = View.VISIBLE
         }
     }
 
-    override fun onMapReady(googleMap: GoogleMap) {
-        if (latitud != 0.0 || longitud != 0.0) {
-            val ubicacion = LatLng(latitud, longitud)
-            googleMap.addMarker(MarkerOptions().position(ubicacion).title(nombre))
-            googleMap.moveCamera(CameraUpdateFactory.newLatLngZoom(ubicacion, 15f))
+    // ================= ESTADO DEL REPORTE =================
+
+    private fun mostrarEstado() {
+        val txtEstado = findViewById<TextView>(R.id.txtEstadoDetalle)
+        val estado = obtenerDato("estadoMascota", "Sin estado").trim()
+        txtEstado.text = estado.replaceFirstChar { it.uppercase() }
+
+        val colorFondo: Int
+        val colorTexto: Int
+
+        when (estado.lowercase()) {
+            "perdido" -> {
+                colorFondo = R.color.hachi_fondo_perdido
+                colorTexto = R.color.hachi_estado_perdido
+            }
+            "visto" -> {
+                colorFondo = R.color.hachi_fondo_visto
+                colorTexto = R.color.hachi_estado_visto
+            }
+            "encontrado", "en resguardo" -> {
+                colorFondo = R.color.hachi_fondo_encontrado
+                colorTexto = R.color.hachi_estado_encontrado
+            }
+            else -> {
+                colorFondo = R.color.hachi_fondo_estado_neutro
+                colorTexto = R.color.hachi_texto_secundario
+            }
         }
+
+        val fondo = GradientDrawable()
+        fondo.setColor(getColor(colorFondo))
+        fondo.cornerRadius = 20f * resources.displayMetrics.density
+        txtEstado.background = fondo
+        txtEstado.setTextColor(getColor(colorTexto))
+    }
+
+    // ================= UBICACIÓN DEL REPORTE =================
+
+    private fun ubicacionValida(): Boolean {
+        return intent.hasExtra("latitud") && intent.hasExtra("longitud") &&
+                latitud in -90.0..90.0 && longitud in -180.0..180.0 &&
+                (latitud != 0.0 || longitud != 0.0)
+    }
+
+    override fun onMapReady(googleMap: GoogleMap) {
+        if (!ubicacionValida()) return
+
+        val ubicacion = LatLng(latitud, longitud)
+
+        googleMap.addMarker(
+            MarkerOptions()
+                .position(ubicacion)
+                .title(nombre.ifBlank { "Mascota" })
+                .snippet("Ubicación registrada")
+        )
+
+        googleMap.moveCamera(
+            CameraUpdateFactory.newLatLngZoom(ubicacion, 16f)
+        )
+
+        googleMap.mapType = GoogleMap.MAP_TYPE_NORMAL
+        googleMap.uiSettings.isZoomControlsEnabled = true
+        googleMap.uiSettings.isZoomGesturesEnabled = true
+        googleMap.uiSettings.isCompassEnabled = false
+        // Evitar conflictos con el desplazamiento del ScrollView
         googleMap.uiSettings.isScrollGesturesEnabled = false
+        googleMap.uiSettings.isRotateGesturesEnabled = false
+        googleMap.uiSettings.isTiltGesturesEnabled = false
     }
 
 // ================= CAPTURAR VOLANTE =================
@@ -839,21 +909,6 @@ class ActivityVolante : AppCompatActivity(), OnMapReadyCallback {
             ?.takeIf { it.isNotBlank() }
             ?: valorDefecto
     }
-    /*
-     * Genera una URL de imagen estática del mapa
-     * usando la API de Static Maps de Google.
-     * Parámetros:
-     */
-    private fun obtenerUrlMapaEstatico(lat: Double, lng: Double): String {
-        val apiKey = "AIzaSyArWl1AGIS3e4e88lD9LZV9jHa3lrdPoqA"
-        return "https://maps.googleapis.com/maps/api/staticmap?" +
-                "center=$lat,$lng" +
-                "&zoom=15" +
-                "&size=600x300" +
-                "&markers=color:red%7C$lat,$lng" +
-                "&key=$apiKey"
-    }
-
     override fun onSaveInstanceState(outState: Bundle) {
 
         outState.putString(

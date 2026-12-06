@@ -1,706 +1,540 @@
-<?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<?xml version='1.0' encoding='utf-8'?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F5F5F5"
+    android:orientation="vertical"
+    android:id="@+id/main"
+    android:background="@color/hachi_fondo"
     tools:context=".Activity.ActivityVolante">
-
-    <ScrollView
-        android:id="@+id/ScrollView"
+  <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:orientation="horizontal"
+      android:gravity="center_vertical"
+      android:background="@color/hachi_encabezado"
+      android:paddingStart="12dp"
+      android:paddingEnd="16dp"
+      android:paddingTop="6dp"
+      android:paddingBottom="6dp">
+    <ImageButton
+        android:id="@+id/btnRegresarDetalle"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:src="@android:drawable/ic_media_previous"
+        android:contentDescription="Regresar"
+        android:padding="12dp"
+        app:tint="@color/hachi_texto_principal" />
+    <TextView
         android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:background="#F5F5F5"
-        android:scrollbars="none"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
-
+        android:layout_height="wrap_content"
+        android:textSize="21sp"
+        android:textColor="@color/hachi_texto_principal"
+        android:layout_weight="1"
+        android:layout_marginStart="8dp"
+        android:text="Detalles del reporte"
+        android:textStyle="bold" />
+    <ImageView
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:src="@drawable/iconoprincipal"
+        android:contentDescription="HachiApp" />
+  </LinearLayout>
+  <ScrollView
+      android:id="@+id/ScrollView"
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_weight="1"
+      android:fillViewport="true"
+      android:clipToPadding="false"
+      android:scrollbars="vertical">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+      <androidx.cardview.widget.CardView
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginBottom="12dp"
+          app:cardCornerRadius="18dp"
+          app:cardElevation="2dp"
+          app:cardBackgroundColor="@color/hachi_tarjeta">
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingBottom="24dp">
-
-            <!-- ===== HEADER GRADIENTE ===== -->
-            <androidx.cardview.widget.CardView
+            android:padding="14dp">
+          <androidx.cardview.widget.CardView
+              android:layout_width="match_parent"
+              android:layout_height="240dp"
+              app:cardCornerRadius="12dp"
+              app:cardElevation="0dp"
+              app:cardBackgroundColor="@color/hachi_menu_fondo">
+            <ImageView
+                android:id="@+id/imgMascota"
                 android:layout_width="match_parent"
-                android:layout_height="120dp"
-                app:cardCornerRadius="0dp"
-                app:cardElevation="4dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:background="@drawable/gradient_red"
-                    android:gravity="center"
-                    android:orientation="horizontal"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="16dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="¡"
-                        android:textColor="#FFFFFF"
-                        android:textSize="36sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:foregroundTint="#070505"
-                        android:shadowColor="#100B0B"
-                        android:text="MASCOTA"
-                        android:textColor="#FFFFFF"
-                        android:textColorHighlight="#121010"
-                        android:textColorHint="#120E0E"
-                        android:textColorLink="#1D1B1B"
-                        android:textSize="36sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="PERDIDA"
-                        android:textColor="#FFD600"
-                        android:textSize="36sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="!"
-                        android:textColor="#FFFFFF"
-                        android:textSize="36sp"
-                        android:textStyle="bold" />
-
-                </LinearLayout>
-
-            </androidx.cardview.widget.CardView>
-
-            <!-- ===== FOTO + INFO PRINCIPAL ===== -->
-            <androidx.cardview.widget.CardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_margin="16dp"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="4dp"
-                app:cardBackgroundColor="#FFFFFF">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:padding="16dp">
-
-                    <!-- Foto mascota con borde -->
-                    <androidx.cardview.widget.CardView
-                        android:layout_width="140dp"
-                        android:layout_height="140dp"
-                        android:layout_marginEnd="16dp"
-                        app:cardCornerRadius="12dp"
-                        app:cardElevation="2dp"
-                        app:cardBackgroundColor="#FFFFFF">
-
-                        <ImageView
-                            android:id="@+id/imgMascota"
-                            android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:scaleType="centerCrop"
-                            android:src="@drawable/foto" />
-
-                    </androidx.cardview.widget.CardView>
-
-                    <!-- Nombre y Raza -->
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center_vertical"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="NOMBRE"
-                            android:textColor="#C62828"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/txtNombre"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginBottom="8dp"
-                            android:text="Dona"
-                            android:textColor="#333333"
-                            android:textSize="28sp"
-                            android:textStyle="bold" />
-
-                        <View
-                            android:layout_width="40dp"
-                            android:layout_height="2dp"
-                            android:layout_marginBottom="8dp"
-                            android:background="#C62828" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="RAZA"
-                            android:textColor="#999999"
-                            android:textSize="11sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/txtRaza"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Gato"
-                            android:textColor="#333333"
-                            android:textSize="16sp" />
-
-                    </LinearLayout>
-
-                </LinearLayout>
-
-            </androidx.cardview.widget.CardView>
-
-            <!-- ===== FRANJA INFORMACIÓN ===== -->
-            <androidx.cardview.widget.CardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:layout_marginEnd="16dp"
-                android:layout_marginBottom="16dp"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="4dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="#C62828"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:layout_width="100dp"
-                            android:layout_height="wrap_content"
-                            android:text="Edad:"
-                            android:textColor="#FFD600"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/txtEdad"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="10 años"
-                            android:textColor="#FFFFFF"
-                            android:textSize="14sp" />
-
-                    </LinearLayout>
-
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:layout_marginVertical="8dp"
-                        android:background="#FFFFFF"
-                        android:alpha="0.3" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:layout_width="100dp"
-                            android:layout_height="wrap_content"
-                            android:text="Tamaño:"
-                            android:textColor="#FFD600"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/txtTamano"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="Mediano"
-                            android:textColor="#FFFFFF"
-                            android:textSize="14sp" />
-
-                    </LinearLayout>
-
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:layout_marginVertical="8dp"
-                        android:background="#FFFFFF"
-                        android:alpha="0.3" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:layout_width="100dp"
-                            android:layout_height="wrap_content"
-                            android:text="Color:"
-                            android:textColor="#FFD600"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/txtColor"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="Café con blanco y negro"
-                            android:textColor="#FFFFFF"
-                            android:textSize="14sp" />
-
-                    </LinearLayout>
-
-                </LinearLayout>
-
-            </androidx.cardview.widget.CardView>
-
-            <!-- ===== ESPECIFICACIONES ===== -->
-            <androidx.cardview.widget.CardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:layout_marginEnd="16dp"
-                android:layout_marginBottom="16dp"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="4dp"
-                app:cardBackgroundColor="#FFFFFF">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="8dp"
-                        android:text="CARACTERÍSTICAS ESPECIALES"
-                        android:textColor="#C62828"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-
-                    <View
-                        android:layout_width="40dp"
-                        android:layout_height="2dp"
-                        android:layout_marginBottom="12dp"
-                        android:background="#C62828" />
-
-                    <TextView
-                        android:id="@+id/txtEspecificaciones"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:lineSpacingExtra="4dp"
-                        android:text="Tiene una mancha blanca en el lomo cerca de la cola."
-                        android:textColor="#666666"
-                        android:textSize="14sp" />
-
-                </LinearLayout>
-
-            </androidx.cardview.widget.CardView>
-
-            <!-- ===== UBICACIÓN Y MAPA ===== -->
-            <androidx.cardview.widget.CardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:layout_marginEnd="16dp"
-                android:layout_marginBottom="16dp"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="4dp"
-                app:cardBackgroundColor="#FFFFFF">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="8dp"
-                        android:text="ÚLTIMA VEZ VISTO"
-                        android:textColor="#C62828"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-
-                    <View
-                        android:layout_width="40dp"
-                        android:layout_height="2dp"
-                        android:layout_marginBottom="12dp"
-                        android:background="#C62828" />
-
-                    <!-- Dirección con ícono -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="12dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <ImageView
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
-                            android:layout_marginEnd="8dp"
-                            android:src="@android:drawable/ic_menu_mylocation"
-                            app:tint="#C62828" />
-
-                        <TextView
-                            android:id="@+id/TxtDireccion"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="Av. Principal #123, Ciudad"
-                            android:textColor="#333333"
-                            android:textSize="14sp" />
-
-                    </LinearLayout>
-
-                    <!-- Mini mapa -->
-                    <androidx.cardview.widget.CardView
-                        android:layout_width="match_parent"
-                        android:layout_height="200dp"
-                        app:cardCornerRadius="8dp"
-                        app:cardElevation="2dp">
-
-                        <!-- Reemplaza el fragment del mapa por esto -->
-                        <ImageView
-                            android:id="@+id/imgMapaEstatico"
-                            android:layout_width="match_parent"
-                            android:layout_height="200dp"
-                            android:scaleType="centerCrop" />
-
-                    </androidx.cardview.widget.CardView>
-
-                </LinearLayout>
-
-            </androidx.cardview.widget.CardView>
-
-            <!-- ===== FECHA Y DUEÑO ===== -->
-            <androidx.cardview.widget.CardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:layout_marginEnd="16dp"
-                android:layout_marginBottom="16dp"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="4dp"
-                app:cardBackgroundColor="#FFFFFF">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-
-                    <!-- Fecha -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="12dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <ImageView
-                            android:layout_width="22dp"
-                            android:layout_height="22dp"
-                            android:layout_marginEnd="8dp"
-                            android:src="@android:drawable/ic_menu_my_calendar"
-                            app:tint="#C62828" />
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="Fecha de pérdida:"
-                            android:textColor="#666666"
-                            android:textSize="13sp" />
-
-                        <TextView
-                            android:id="@+id/txtFecha"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="10 abril 2026"
-                            android:textColor="#C62828"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
-
-                    </LinearLayout>
-
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:layout_marginVertical="8dp"
-                        android:background="#E0E0E0" />
-
-                    <!-- Dueño -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Dueño:"
-                            android:textColor="#666666"
-                            android:textSize="13sp" />
-
-                        <TextView
-                            android:id="@+id/txtDueno"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:layout_weight="1"
-                            android:text="Noel Antonio"
-                            android:textColor="#C62828"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
-
-                    </LinearLayout>
-
-                </LinearLayout>
-
-            </androidx.cardview.widget.CardView>
-
-            <!-- ===== MENSAJE DE RECOMPENSA ===== -->
-            <androidx.cardview.widget.CardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:layout_marginEnd="16dp"
-                android:layout_marginBottom="24dp"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="4dp"
-                app:cardBackgroundColor="#C62828">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:padding="16dp">
-
-                    <ImageView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:layout_marginEnd="12dp"
-                        android:alpha="0.8"
-                        android:src="@android:drawable/star_big_on" />
-
-                    <TextView
-                        android:id="@+id/recompensa"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:lineSpacingExtra="4dp"
-                        android:text="¡Lo extrañamos mucho! Por favor, ayúdanos a encontrarlo. Hay recompensa."
-                        android:textColor="#FFFFFF"
-                        android:textSize="14sp" />
-
-                </LinearLayout>
-
-            </androidx.cardview.widget.CardView>
-
-            <!-- ===== ACCIONES ===== -->
-            <androidx.cardview.widget.CardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:layout_marginEnd="16dp"
-                android:layout_marginBottom="16dp"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="4dp"
-                app:cardBackgroundColor="#FFFFFF">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="20dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center"
-                        android:layout_marginBottom="16dp"
-                        android:text="ACCIONES"
-                        android:textColor="#C62828"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center"
-                        android:orientation="horizontal">
-
-                        <!-- Encontrado -->
-                        <LinearLayout
-                            android:id="@+id/btnEncontrado"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="8dp"
-                            android:layout_weight="1"
-                            android:background="?attr/selectableItemBackgroundBorderless"
-                            android:gravity="center"
-                            android:orientation="vertical"
-                            android:padding="12dp">
-
-                            <androidx.cardview.widget.CardView
-                                android:layout_width="50dp"
-                                android:layout_height="50dp"
-                                app:cardCornerRadius="25dp"
-                                app:cardBackgroundColor="#E8F5E9"
-                                app:cardElevation="2dp">
-
-                                <ImageView
-                                    android:layout_width="28dp"
-                                    android:layout_height="28dp"
-                                    android:layout_gravity="center"
-                                    android:src="@android:drawable/checkbox_on_background"
-                                    app:tint="#43A047" />
-
-                            </androidx.cardview.widget.CardView>
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="8dp"
-                                android:text="Encontrado"
-                                android:textColor="#333333"
-                                android:textSize="12sp" />
-
-                        </LinearLayout>
-
-                        <!-- Mensajes -->
-                        <LinearLayout
-                            android:id="@+id/btnMensajes"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="4dp"
-                            android:layout_marginEnd="4dp"
-                            android:layout_weight="1"
-                            android:background="?attr/selectableItemBackgroundBorderless"
-                            android:gravity="center"
-                            android:orientation="vertical"
-                            android:padding="12dp">
-
-                            <androidx.cardview.widget.CardView
-                                android:layout_width="50dp"
-                                android:layout_height="50dp"
-                                app:cardCornerRadius="25dp"
-                                app:cardBackgroundColor="#E3F2FD"
-                                app:cardElevation="2dp">
-
-                                <ImageView
-                                    android:id="@+id/btnMensajesIcon"
-                                    android:layout_width="28dp"
-                                    android:layout_height="28dp"
-                                    android:layout_gravity="center"
-                                    android:src="@android:drawable/ic_dialog_email"
-                                    app:tint="#1976D2" />
-
-                            </androidx.cardview.widget.CardView>
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="8dp"
-                                android:text="Mensajes"
-                                android:textColor="#333333"
-                                android:textSize="12sp" />
-
-                        </LinearLayout>
-
-                        <!-- Editar -->
-                        <LinearLayout
-                            android:id="@+id/btnEditar"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:layout_weight="1"
-                            android:background="?attr/selectableItemBackgroundBorderless"
-                            android:gravity="center"
-                            android:orientation="vertical"
-                            android:padding="12dp">
-
-                            <androidx.cardview.widget.CardView
-                                android:layout_width="50dp"
-                                android:layout_height="50dp"
-                                app:cardCornerRadius="25dp"
-                                app:cardBackgroundColor="#FFF3E0"
-                                app:cardElevation="2dp">
-
-                                <ImageView
-                                    android:id="@+id/btnEditarIcon"
-                                    android:layout_width="28dp"
-                                    android:layout_height="28dp"
-                                    android:layout_gravity="center"
-                                    android:src="@android:drawable/ic_menu_edit"
-                                    app:tint="#F57C00" />
-
-                            </androidx.cardview.widget.CardView>
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="8dp"
-                                android:text="Editar"
-                                android:textColor="#333333"
-                                android:textSize="12sp" />
-
-                        </LinearLayout>
-
-                    </LinearLayout>
-
-                </LinearLayout>
-
-            </androidx.cardview.widget.CardView>
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnDescargarVolante"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:layout_marginStart="16dp"
-                android:layout_marginEnd="16dp"
-                android:layout_marginBottom="16dp"
-                android:text="Ver volante"
-                android:textAllCaps="false"
-                android:textColor="#FFFFFF"
-                android:textSize="16sp"
-                android:textStyle="bold"
-                app:backgroundTint="#9C4D12"
-                app:cornerRadius="12dp"
-                app:icon="@android:drawable/ic_menu_view"
-                app:iconTint="#FFFFFF" />
-
+                android:layout_height="match_parent"
+                android:src="@drawable/foto"
+                android:scaleType="fitCenter"
+                android:contentDescription="Fotografía de la mascota" />
+          </androidx.cardview.widget.CardView>
+          <TextView
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:textSize="14sp"
+              android:textColor="@color/hachi_texto_secundario"
+              android:layout_marginTop="14dp"
+              android:paddingStart="12dp"
+              android:paddingEnd="12dp"
+              android:paddingTop="6dp"
+              android:paddingBottom="6dp"
+              android:background="@color/hachi_fondo_estado_neutro"
+              android:text="Estado del reporte"
+              android:id="@+id/txtEstadoDetalle"
+              android:textStyle="bold" />
+          <TextView
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:textSize="28sp"
+              android:textColor="@color/hachi_texto_principal"
+              android:layout_marginTop="8dp"
+              tools:text="Dona"
+              android:id="@+id/txtNombre"
+              android:textStyle="bold" />
+          <TextView
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:textSize="14sp"
+              android:textColor="@color/hachi_texto_secundario"
+              android:layout_marginTop="3dp"
+              android:text="Información de la mascota" />
         </LinearLayout>
-
-    </ScrollView>
-
-</androidx.constraintlayout.widget.ConstraintLayout>
+      </androidx.cardview.widget.CardView>
+      <androidx.cardview.widget.CardView
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginBottom="12dp"
+          app:cardCornerRadius="18dp"
+          app:cardElevation="2dp"
+          app:cardBackgroundColor="@color/hachi_tarjeta">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+          <TextView
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:textSize="18sp"
+              android:textColor="@color/hachi_texto_principal"
+              android:layout_marginBottom="12dp"
+              android:text="Características"
+              android:textStyle="bold" />
+          <LinearLayout
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:orientation="horizontal">
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_weight="1"
+                android:layout_marginEnd="12dp">
+              <TextView
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:textSize="13sp"
+                  android:textColor="@color/hachi_texto_secundario"
+                  android:text="Raza"
+                  android:textStyle="bold" />
+              <TextView
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:textSize="16sp"
+                  android:textColor="@color/hachi_texto_principal"
+                  android:layout_marginTop="4dp"
+                  tools:text="Mestiza"
+                  android:id="@+id/txtRaza" />
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_weight="1">
+              <TextView
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:textSize="13sp"
+                  android:textColor="@color/hachi_texto_secundario"
+                  android:text="Edad"
+                  android:textStyle="bold" />
+              <TextView
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:textSize="16sp"
+                  android:textColor="@color/hachi_texto_principal"
+                  android:layout_marginTop="4dp"
+                  tools:text="3 años"
+                  android:id="@+id/txtEdad" />
+            </LinearLayout>
+          </LinearLayout>
+          <View
+              android:layout_width="match_parent"
+              android:layout_height="1dp"
+              android:background="@color/hachi_borde"
+              android:layout_marginTop="12dp"
+              android:layout_marginBottom="12dp" />
+          <LinearLayout
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:orientation="horizontal">
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_weight="1"
+                android:layout_marginEnd="12dp">
+              <TextView
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:textSize="13sp"
+                  android:textColor="@color/hachi_texto_secundario"
+                  android:text="Tamaño"
+                  android:textStyle="bold" />
+              <TextView
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:textSize="16sp"
+                  android:textColor="@color/hachi_texto_principal"
+                  android:layout_marginTop="4dp"
+                  tools:text="Mediano"
+                  android:id="@+id/txtTamano" />
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_weight="1">
+              <TextView
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:textSize="13sp"
+                  android:textColor="@color/hachi_texto_secundario"
+                  android:text="Color"
+                  android:textStyle="bold" />
+              <TextView
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:textSize="16sp"
+                  android:textColor="@color/hachi_texto_principal"
+                  android:layout_marginTop="4dp"
+                  tools:text="Café y blanco"
+                  android:id="@+id/txtColor" />
+            </LinearLayout>
+          </LinearLayout>
+        </LinearLayout>
+      </androidx.cardview.widget.CardView>
+      <androidx.cardview.widget.CardView
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginBottom="12dp"
+          app:cardCornerRadius="18dp"
+          app:cardElevation="2dp"
+          app:cardBackgroundColor="@color/hachi_tarjeta">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+          <TextView
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:textSize="18sp"
+              android:textColor="@color/hachi_texto_principal"
+              android:layout_marginBottom="12dp"
+              android:text="Descripción de la mascota"
+              android:textStyle="bold" />
+          <TextView
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:textSize="16sp"
+              android:textColor="@color/hachi_texto_principal"
+              android:lineSpacingExtra="4dp"
+              tools:text="Tiene una mancha blanca en el pecho y lleva un collar azul."
+              android:id="@+id/txtEspecificaciones" />
+        </LinearLayout>
+      </androidx.cardview.widget.CardView>
+      <androidx.cardview.widget.CardView
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginBottom="12dp"
+          app:cardCornerRadius="18dp"
+          app:cardElevation="2dp"
+          app:cardBackgroundColor="@color/hachi_tarjeta">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+          <TextView
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:textSize="18sp"
+              android:textColor="@color/hachi_texto_principal"
+              android:layout_marginBottom="12dp"
+              android:text="Ubicación y fecha"
+              android:textStyle="bold" />
+          <LinearLayout
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:orientation="vertical">
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="13sp"
+                android:textColor="@color/hachi_texto_secundario"
+                android:text="Dirección registrada"
+                android:textStyle="bold" />
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="16sp"
+                android:textColor="@color/hachi_texto_principal"
+                android:layout_marginTop="4dp"
+                tools:text="Av. Principal, Xalapa"
+                android:id="@+id/TxtDireccion" />
+          </LinearLayout>
+          <androidx.cardview.widget.CardView
+              android:id="@+id/contenedorMapaDetalle"
+              android:layout_width="match_parent"
+              android:layout_height="220dp"
+              android:layout_marginTop="12dp"
+              app:cardCornerRadius="12dp"
+              app:cardElevation="0dp"
+              app:cardBackgroundColor="@color/hachi_menu_fondo">
+            <androidx.fragment.app.FragmentContainerView
+                android:id="@+id/mapaDetalle"
+                android:name="com.google.android.gms.maps.SupportMapFragment"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+          </androidx.cardview.widget.CardView>
+          <TextView
+              android:id="@+id/txtMapaNoDisponible"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:layout_marginTop="12dp"
+              android:text="No hay coordenadas registradas para este reporte"
+              android:textColor="@color/hachi_texto_secundario"
+              android:textSize="14sp"
+              android:visibility="gone" />
+          <View
+              android:layout_width="match_parent"
+              android:layout_height="1dp"
+              android:layout_marginTop="12dp"
+              android:layout_marginBottom="12dp"
+              android:background="@color/hachi_borde" />
+          <TextView
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:text="Fecha del reporte"
+              android:textSize="13sp"
+              android:textStyle="bold"
+              android:textColor="@color/hachi_texto_secundario" />
+          <TextView
+              android:id="@+id/txtFecha"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:layout_marginTop="4dp"
+              android:textSize="16sp"
+              android:textColor="@color/hachi_texto_principal"
+              tools:text="6 de diciembre de 2026" />
+        </LinearLayout>
+      </androidx.cardview.widget.CardView>
+      <androidx.cardview.widget.CardView
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginBottom="12dp"
+          app:cardCornerRadius="18dp"
+          app:cardElevation="2dp"
+          app:cardBackgroundColor="@color/hachi_tarjeta">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+          <TextView
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:textSize="18sp"
+              android:textColor="@color/hachi_texto_principal"
+              android:layout_marginBottom="12dp"
+              android:text="Contacto y recompensa"
+              android:textStyle="bold" />
+          <LinearLayout
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:orientation="vertical">
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="13sp"
+                android:textColor="@color/hachi_texto_secundario"
+                android:text="Publicado por"
+                android:textStyle="bold" />
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="16sp"
+                android:textColor="@color/hachi_texto_principal"
+                android:layout_marginTop="4dp"
+                tools:text="Noel Antonio"
+                android:id="@+id/txtDueno" />
+          </LinearLayout>
+          <View
+              android:layout_width="match_parent"
+              android:layout_height="1dp"
+              android:background="@color/hachi_borde"
+              android:layout_marginTop="12dp"
+              android:layout_marginBottom="12dp" />
+          <TextView
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:textSize="16sp"
+              android:textColor="@color/hachi_boton_principal"
+              android:background="@color/hachi_menu_fondo"
+              android:padding="12dp"
+              tools:text="Recompensa: $500"
+              android:id="@+id/recompensa"
+              android:textStyle="bold" />
+        </LinearLayout>
+      </androidx.cardview.widget.CardView>
+      <androidx.cardview.widget.CardView
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginBottom="12dp"
+          app:cardCornerRadius="18dp"
+          app:cardElevation="2dp"
+          app:cardBackgroundColor="@color/hachi_tarjeta">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+          <TextView
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:textSize="18sp"
+              android:textColor="@color/hachi_texto_principal"
+              android:layout_marginBottom="12dp"
+              android:text="Acciones del reporte"
+              android:textStyle="bold" />
+          <LinearLayout
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:orientation="vertical"
+              android:id="@+id/btnMensajes"
+              android:layout_marginBottom="8dp"
+              android:minHeight="52dp"
+              android:gravity="center"
+              android:background="?attr/selectableItemBackground"
+              android:clickable="true"
+              android:focusable="true">
+            <androidx.cardview.widget.CardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp"
+                app:cardBackgroundColor="@color/hachi_boton_avistamiento">
+              <TextView
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:textSize="16sp"
+                  android:textColor="@color/white"
+                  android:minHeight="52dp"
+                  android:gravity="center"
+                  android:padding="12dp"
+                  android:text="Enviar mensaje"
+                  android:textStyle="bold" />
+            </androidx.cardview.widget.CardView>
+          </LinearLayout>
+          <LinearLayout
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:orientation="vertical"
+              android:id="@+id/btnEncontrado"
+              android:layout_marginBottom="8dp"
+              android:minHeight="52dp"
+              android:gravity="center"
+              android:background="?attr/selectableItemBackground"
+              android:clickable="true"
+              android:focusable="true">
+            <androidx.cardview.widget.CardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp"
+                app:cardBackgroundColor="@color/hachi_fondo_encontrado">
+              <TextView
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:textSize="16sp"
+                  android:textColor="@color/hachi_estado_encontrado"
+                  android:minHeight="52dp"
+                  android:gravity="center"
+                  android:padding="12dp"
+                  android:text="Marcar como encontrado"
+                  android:textStyle="bold" />
+            </androidx.cardview.widget.CardView>
+          </LinearLayout>
+          <LinearLayout
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:orientation="vertical"
+              android:id="@+id/btnEditar"
+              android:layout_marginBottom="8dp"
+              android:minHeight="52dp"
+              android:gravity="center"
+              android:background="?attr/selectableItemBackground"
+              android:clickable="true"
+              android:focusable="true">
+            <androidx.cardview.widget.CardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp"
+                app:cardBackgroundColor="@color/hachi_boton_secundario">
+              <TextView
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:textSize="16sp"
+                  android:textColor="@color/hachi_texto_principal"
+                  android:minHeight="52dp"
+                  android:gravity="center"
+                  android:padding="12dp"
+                  android:text="Editar reporte"
+                  android:textStyle="bold" />
+            </androidx.cardview.widget.CardView>
+          </LinearLayout>
+          <com.google.android.material.button.MaterialButton
+              android:id="@+id/btnDescargarVolante"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:minHeight="56dp"
+              android:text="Ver volante"
+              android:textAllCaps="false"
+              android:textColor="@color/white"
+              android:textSize="16sp"
+              android:textStyle="bold"
+              app:backgroundTint="@color/hachi_boton_principal"
+              app:cornerRadius="12dp"
+              app:icon="@android:drawable/ic_menu_view"
+              app:iconTint="@color/white" />
+        </LinearLayout>
+      </androidx.cardview.widget.CardView>
+    </LinearLayout>
+  </ScrollView>
+</LinearLayout>
